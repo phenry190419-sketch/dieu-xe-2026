@@ -1283,6 +1283,44 @@ button:active, .sel-chip:active, .q-pill:active { transform: scale(0.97); }
 }
 .sync-pill.visible { display: inline-flex; }
 
+.cloud-pill {
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  color: #f8fafc;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+.cloud-pill:hover { background: rgba(255, 255, 255, 0.24); }
+.cloud-pill.st-ok { background: rgba(21, 128, 61, 0.32); border-color: #86efac; color: #dcfce7; }
+.cloud-pill.st-pending { background: rgba(217, 119, 6, 0.32); border-color: #fde047; color: #fef9c3; }
+.cloud-pill.st-syncing { background: rgba(29, 78, 216, 0.36); border-color: #93c5fd; color: #dbeafe; }
+.cloud-pill.st-error { background: rgba(185, 28, 28, 0.38); border-color: #fca5a5; color: #fee2e2; }
+.cloud-dot { width: 7px; height: 7px; border-radius: 50%; background: #94a3b8; display: inline-block; flex-shrink: 0; }
+.cloud-pill.st-ok .cloud-dot { background: #4ade80; }
+.cloud-pill.st-pending .cloud-dot { background: #facc15; }
+.cloud-pill.st-syncing .cloud-dot { background: #60a5fa; animation: pulseDot 0.9s infinite alternate; }
+.cloud-pill.st-error .cloud-dot { background: #f87171; }
+@keyframes pulseDot { from { opacity: 0.4; } to { opacity: 1; } }
+
+.cloud-status-box {
+  padding: 10px 12px;
+  border-radius: 9px;
+  border: 1.5px solid var(--border);
+  background: var(--surface-alt);
+  font-size: 12.5px;
+  margin-bottom: 12px;
+}
+.cloud-status-box.ok { background: #f0fdf4; border-color: #86efac; color: #14532d; }
+.cloud-status-box.warn { background: #fffbeb; border-color: #fcd34d; color: #78350f; }
+.cloud-status-box.err { background: #fef2f2; border-color: #fca5a5; color: #7f1d1d; }
+
 /* Mobile-only & Desktop-only helpers */
 .mobile-only { display: none !important; }
 .mobile-bottom-nav { display: none; }
@@ -1649,6 +1687,9 @@ button:active, .sel-chip:active, .q-pill:active { transform: scale(0.97); }
           </select>
           <button type="button" class="year-add-btn" onclick="openAddYearModal()" title="Tạo thêm năm mới (VD: 2028, 2029, 2030...)">＋</button>
         </div>
+        <button class="cloud-pill" id="cloudSyncBtn" onclick="onCloudPillClick()" title="Đồng bộ đám mây 2 chiều qua GitHub (iPhone ⇄ MacBook)">
+          <span class="cloud-dot"></span><span id="cloudSyncBtnLabel">Đồng bộ Cloud</span>
+        </button>
         <button class="sync-pill" id="wifiSyncBtn" onclick="syncWithLanServer(true)" title="Đồng bộ dữ liệu 2 chiều qua Wi-Fi với máy tính">🔄 Đồng bộ Wi-Fi</button>
         <button class="btn btn-gold desktop-top-btn" onclick="openNewDispatchForm()">➕ Tiếp nhận hiệp đồng xin xe</button>
         <button class="btn btn-sm desktop-top-btn" style="background:rgba(255,255,255,0.14);color:#fff;border-color:rgba(255,255,255,0.3)" onclick="switchTab('settings')">💾 Nhập Excel / Sao lưu</button>
@@ -2231,6 +2272,63 @@ button:active, .sel-chip:active, .q-pill:active { transform: scale(0.97); }
 
     <!-- ==================== TAB 7: SETTINGS, EXCEL IMPORT, BACKUP ==================== -->
     <section id="tab-settings" class="tab-pane">
+      <!-- GitHub Private Cloud 2-Way Sync Card -->
+      <div class="card" style="border-top:4px solid #1d4ed8">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">☁️ Đồng bộ Đám mây 2 chiều qua GitHub Private (iPhone ⇄ MacBook)</h2>
+            <div class="card-sub">Dữ liệu lưu trong <b>kho riêng tư (Private)</b> chỉ mình anh truy cập được • Mất mạng vẫn lưu trên máy, có mạng tự đồng bộ!</div>
+          </div>
+          <button class="btn btn-primary btn-sm" onclick="cloudSyncNow('auto', true)">🔄 Đồng bộ ngay</button>
+        </div>
+
+        <div id="cloudStatusBox" class="cloud-status-box">
+          ⚪ Chưa nhập mã Token kết nối GitHub. Nhập 1 lần trên MacBook và 1 lần trên iPhone là tự đồng bộ vĩnh viễn.
+        </div>
+
+        <div class="form-grid-3" style="margin-bottom:10px">
+          <div class="form-group">
+            <label>Kho dữ liệu GitHub (Private)</label>
+            <input type="text" id="cloudRepo" placeholder="phenry190419-sketch/dieu-xe-2026-data" />
+          </div>
+          <div class="form-group">
+            <label>Tệp dữ liệu đồng bộ</label>
+            <input type="text" id="cloudPath" placeholder="data.json" />
+          </div>
+          <div class="form-group">
+            <label>Nhánh (Branch)</label>
+            <input type="text" id="cloudBranch" placeholder="main" />
+          </div>
+        </div>
+
+        <div class="form-group" style="margin-bottom:10px">
+          <label>Mã Token cá nhân GitHub (Fine-grained PAT — chỉ lưu riêng trên máy này, KHÔNG bao giờ xuất vào file sao lưu)</label>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <input type="password" id="cloudToken" style="flex:1 1 260px" placeholder="github_pat_... hoặc ghp_..." autocomplete="off" />
+            <button type="button" class="btn btn-sm" onclick="toggleTokenVisibility()">👁️ Hiện/Ẩn</button>
+          </div>
+        </div>
+
+        <label style="display:inline-flex;align-items:center;gap:7px;font-size:12.8px;font-weight:600;margin-bottom:12px;cursor:pointer">
+          <input type="checkbox" id="cloudAutoSync" style="width:17px;height:17px;min-height:0" checked />
+          Tự động đồng bộ khi mở ứng dụng, khi lưu lịch mới và khi có mạng trở lại
+        </label>
+
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <button type="button" class="btn btn-primary btn-sm" onclick="saveCloudConfigAndSync()">💾 Lưu kết nối &amp; Đồng bộ ngay</button>
+          <button type="button" class="btn btn-sm" onclick="cloudSyncNow('pull', true)">⬇️ Tải từ mây về máy này</button>
+          <button type="button" class="btn btn-sm" onclick="cloudSyncNow('push', true)">⬆️ Đẩy máy này lên mây</button>
+          <button type="button" class="btn btn-outline-danger btn-sm" onclick="disconnectCloudSync()">🔌 Ngắt kết nối</button>
+        </div>
+
+        <div style="margin-top:11px;padding:10px 12px;border-radius:8px;background:#eff6ff;border:1px solid #bfdbfe;font-size:12.2px;color:#1e3a8a;line-height:1.55">
+          <b>🔑 Cách tạo mã Token 1 lần duy nhất (mất ~1 phút):</b><br/>
+          1. Mở <b>github.com/settings/personal-access-tokens/new</b> (đã đăng nhập tài khoản <b>phenry190419-sketch</b>).<br/>
+          2. Đặt tên: <i>DieuXe-Sync</i> → Thời hạn: <b>No expiration</b> (hoặc 1 năm) → mục <b>Repository access</b> chọn <b>Only select repositories → dieu-xe-2026-data</b>.<br/>
+          3. Mục <b>Permissions → Repository permissions → Contents</b> chọn <b>Read and write</b> → bấm <b>Generate token</b> rồi copy dán vào ô trên (dán 1 lần trên MacBook và 1 lần trên iPhone; sau này đổi iPhone mới cũng chỉ cần dán lại là lấy về đủ 100% dữ liệu!).
+        </div>
+      </div>
+
       <div class="grid-2">
         <div class="card">
           <div class="card-header">
@@ -2571,9 +2669,298 @@ window.DEFAULT_DISPATCH_DATA = {"version": "2026.2", "settings": {"regionName": 
   }
 
   let lanSyncAvailable = false;
+  const CLOUD_CFG_KEY = "dieu_xe_cloud_sync_cfg_v1";
+  let cloudSyncTimer = null;
+  let cloudSyncInFlight = false;
+  let cloudUiStatus = "idle"; // idle | ok | pending | syncing | error
+  let cloudUiMsg = "";
 
-  function saveState(skipLanPush = false) {
-    state.updatedAt = Date.now();
+  function loadCloudConfig() {
+    const def = {
+      repo: "phenry190419-sketch/dieu-xe-2026-data",
+      path: "data.json",
+      branch: "main",
+      token: "",
+      autoSync: true,
+      lastSyncAt: 0,
+      pendingPush: false
+    };
+    try {
+      const raw = localStorage.getItem(CLOUD_CFG_KEY);
+      if (raw) return Object.assign(def, JSON.parse(raw));
+    } catch (e) {}
+    return def;
+  }
+
+  function saveCloudConfigObj(cfg) {
+    try { localStorage.setItem(CLOUD_CFG_KEY, JSON.stringify(cfg)); } catch (e) {}
+  }
+
+  function utf8ToBase64(str) {
+    const bytes = new TextEncoder().encode(str);
+    let bin = "";
+    const chunk = 0x8000;
+    for (let i = 0; i < bytes.length; i += chunk) {
+      bin += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+    }
+    return btoa(bin);
+  }
+
+  function base64ToUtf8(b64) {
+    const bin = atob(String(b64 || "").replace(/\s+/g, ""));
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new TextDecoder("utf-8").decode(bytes);
+  }
+
+  function formatTimeShort(ts) {
+    if (!ts) return "";
+    const d = new Date(ts);
+    return `${pad2(d.getDate())}/${pad2(d.getMonth() + 1)} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+  }
+
+  function updateCloudUiIndicator(status, msg) {
+    cloudUiStatus = status;
+    if (msg !== undefined) cloudUiMsg = msg;
+    const btn = document.getElementById("cloudSyncBtn");
+    const lbl = document.getElementById("cloudSyncBtnLabel");
+    const cfg = loadCloudConfig();
+    if (btn && lbl) {
+      btn.className = "cloud-pill";
+      if (!cfg.token) {
+        lbl.textContent = "Cloud";
+      } else if (status === "syncing") {
+        btn.classList.add("st-syncing");
+        lbl.textContent = "Đang đồng bộ";
+      } else if (status === "ok") {
+        btn.classList.add("st-ok");
+        lbl.textContent = "Đã đồng bộ";
+      } else if (status === "pending") {
+        btn.classList.add("st-pending");
+        lbl.textContent = "Chờ mạng";
+      } else if (status === "error") {
+        btn.classList.add("st-error");
+        lbl.textContent = "Lỗi Cloud";
+      } else {
+        btn.classList.add(cfg.pendingPush ? "st-pending" : "st-ok");
+        lbl.textContent = cfg.pendingPush ? "Chờ đồng bộ" : "Cloud";
+      }
+    }
+    const box = document.getElementById("cloudStatusBox");
+    if (box) {
+      if (!cfg.token) {
+        box.className = "cloud-status-box";
+        box.innerHTML = "⚪ Chưa nhập mã Token kết nối GitHub. Nhập 1 lần trên MacBook và 1 lần trên iPhone là tự động đồng bộ 2 chiều vĩnh viễn.";
+      } else if (status === "ok") {
+        box.className = "cloud-status-box ok";
+        box.innerHTML = `🟢 ${esc(cloudUiMsg || "Đã đồng bộ thành công!")}${cfg.lastSyncAt ? ` • Lần cuối: <b>${formatTimeShort(cfg.lastSyncAt)}</b>` : ""}`;
+      } else if (status === "pending") {
+        box.className = "cloud-status-box warn";
+        box.innerHTML = `🟡 ${esc(cloudUiMsg || "Đang ngoại tuyến — thay đổi đã lưu trên máy, sẽ tự đồng bộ khi có mạng!")}`;
+      } else if (status === "syncing") {
+        box.className = "cloud-status-box";
+        box.innerHTML = `🔵 ${esc(cloudUiMsg || "Đang kết nối GitHub Private...")}`;
+      } else if (status === "error") {
+        box.className = "cloud-status-box err";
+        box.innerHTML = `🔴 ${esc(cloudUiMsg || "Không thể đồng bộ — kiểm tra lại mạng hoặc mã Token.")}`;
+      } else {
+        box.className = cfg.pendingPush ? "cloud-status-box warn" : "cloud-status-box ok";
+        box.innerHTML = cfg.pendingPush
+          ? "🟡 Có thay đổi cục bộ chưa đẩy lên mây — bấm <b>Đồng bộ ngay</b> khi có mạng."
+          : `🟢 Đã kết nối kho riêng tư <b>${esc(cfg.repo)}</b>${cfg.lastSyncAt ? ` • Lần cuối: <b>${formatTimeShort(cfg.lastSyncAt)}</b>` : ""}`;
+      }
+    }
+  }
+
+  function scheduleCloudPush() {
+    const cfg = loadCloudConfig();
+    if (!cfg.token || !cfg.autoSync) return;
+    cfg.pendingPush = true;
+    saveCloudConfigObj(cfg);
+    if (!navigator.onLine) {
+      updateCloudUiIndicator("pending", "Đang tắt mạng — dữ liệu đã lưu trên máy, sẽ tự đồng bộ khi có mạng trở lại.");
+      return;
+    }
+    updateCloudUiIndicator("pending", "Đang chờ đẩy thay đổi mới lên GitHub...");
+    clearTimeout(cloudSyncTimer);
+    cloudSyncTimer = setTimeout(() => { cloudSyncNow("push", false); }, 1800);
+  }
+
+  async function githubFetchJson(url, token, options = {}) {
+    const headers = Object.assign({
+      "Accept": "application/vnd.github+json",
+      "Authorization": `Bearer ${token}`,
+      "X-GitHub-Api-Version": "2022-11-28"
+    }, options.headers || {});
+    const res = await fetch(url, Object.assign({}, options, { headers, cache: "no-store" }));
+    if (res.status === 404) {
+      const err = new Error("NOT_FOUND");
+      err.status = 404;
+      throw err;
+    }
+    if (res.status === 401 || res.status === 403) {
+      const err = new Error("Mã Token không hợp lệ hoặc chưa cấp quyền Contents (Read & Write) cho kho riêng tư.");
+      err.status = res.status;
+      throw err;
+    }
+    if (!res.ok) {
+      const txt = await res.text().catch(() => "");
+      const err = new Error(`GitHub trả về mã lỗi ${res.status}${txt ? ": " + txt.slice(0, 120) : ""}`);
+      err.status = res.status;
+      throw err;
+    }
+    return res.json();
+  }
+
+  async function fetchRemoteCloudFile(cfg) {
+    const apiUrl = `https://api.github.com/repos/${cfg.repo.trim()}/contents/${encodeURIComponent(cfg.path.trim()).replace(/%2F/g, "/")}?ref=${encodeURIComponent(cfg.branch.trim() || "main")}`;
+    try {
+      const meta = await githubFetchJson(apiUrl, cfg.token);
+      let rawText = "";
+      if (meta.content) {
+        rawText = base64ToUtf8(meta.content);
+      } else if (meta.download_url) {
+        const r = await fetch(meta.download_url, { headers: { Authorization: `Bearer ${cfg.token}` }, cache: "no-store" });
+        rawText = await r.text();
+      }
+      const parsed = JSON.parse(rawText);
+      return { exists: true, sha: meta.sha, data: migrateStateLabels(parsed) };
+    } catch (err) {
+      if (err.status === 404) return { exists: false, sha: null, data: null };
+      throw err;
+    }
+  }
+
+  async function putRemoteCloudFile(cfg, sha, payloadObj) {
+    const apiUrl = `https://api.github.com/repos/${cfg.repo.trim()}/contents/${encodeURIComponent(cfg.path.trim()).replace(/%2F/g, "/")}`;
+    const rawJson = JSON.stringify(payloadObj, null, 2);
+    const body = {
+      message: `Sync Dieu Xe 2026 (${new Date().toISOString().slice(0, 16).replace("T", " ")})`,
+      content: utf8ToBase64(rawJson),
+      branch: cfg.branch.trim() || "main"
+    };
+    if (sha) body.sha = sha;
+    return githubFetchJson(apiUrl, cfg.token, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body)
+    });
+  }
+
+  async function cloudSyncNow(mode = "auto", manual = false) {
+    const cfg = loadCloudConfig();
+    if (!cfg.token || !cfg.repo) {
+      if (manual) {
+        showToast("☁️ Hãy nhập mã Token GitHub ở tab Cài đặt để bật đồng bộ 2 chiều!");
+        switchTab("settings");
+      }
+      return;
+    }
+    if (!navigator.onLine) {
+      updateCloudUiIndicator("pending", "Đang tắt mạng — dữ liệu vẫn an toàn trên máy.");
+      if (manual) showToast("🟡 Đang ngoại tuyến — không thể kết nối GitHub lúc này.");
+      return;
+    }
+    if (cloudSyncInFlight) return;
+    cloudSyncInFlight = true;
+    updateCloudUiIndicator("syncing", mode === "pull" ? "Đang tải dữ liệu từ kho riêng tư..." : (mode === "push" ? "Đang đẩy dữ liệu lên kho riêng tư..." : "Đang kiểm tra & đồng bộ 2 chiều..."));
+
+    try {
+      const remote = await fetchRemoteCloudFile(cfg);
+      const localTs = Number(state.updatedAt || 0);
+      const remoteTs = remote.exists && remote.data ? Number(remote.data.updatedAt || 0) : 0;
+
+      if (mode === "pull") {
+        if (!remote.exists || !remote.data || !Array.isArray(remote.data.dispatches)) {
+          throw new Error("Không tìm thấy dữ liệu hợp lệ trên kho GitHub.");
+        }
+        if (manual && !confirm(`Tải dữ liệu từ mây về máy này (${remote.data.dispatches.length} chuyến điều xe)? Dữ liệu cục bộ chưa đẩy sẽ bị thay thế.`)) {
+          updateCloudUiIndicator("idle");
+          return;
+        }
+        state = remote.data;
+        saveState(true, true);
+        cfg.lastSyncAt = Date.now();
+        cfg.pendingPush = false;
+        saveCloudConfigObj(cfg);
+        updateCloudUiIndicator("ok", `Đã tải ${remote.data.dispatches.length} chuyến điều xe từ GitHub Private!`);
+        renderActiveTab();
+        if (manual) showToast(`☁️ Đã tải ${remote.data.dispatches.length} chuyến từ đám mây GitHub!`);
+        return;
+      }
+
+      if (mode === "push") {
+        if (!state.updatedAt) state.updatedAt = Date.now();
+        try {
+          await putRemoteCloudFile(cfg, remote.sha, state);
+        } catch (err) {
+          if (err.status === 409) {
+            // Concurrent update: re-fetch SHA once and retry
+            const fresh = await fetchRemoteCloudFile(cfg);
+            await putRemoteCloudFile(cfg, fresh.sha, state);
+          } else throw err;
+        }
+        cfg.lastSyncAt = Date.now();
+        cfg.pendingPush = false;
+        saveCloudConfigObj(cfg);
+        updateCloudUiIndicator("ok", `Đã lưu ${state.dispatches.length} chuyến lên GitHub Private!`);
+        if (manual) showToast("☁️ Đã đẩy toàn bộ dữ liệu mới nhất lên đám mây GitHub!");
+        return;
+      }
+
+      // Auto smart 2-way sync
+      if (!remote.exists || !remote.data || !Array.isArray(remote.data.dispatches)) {
+        if (!state.updatedAt) state.updatedAt = Date.now();
+        await putRemoteCloudFile(cfg, null, state);
+        cfg.lastSyncAt = Date.now();
+        cfg.pendingPush = false;
+        saveCloudConfigObj(cfg);
+        updateCloudUiIndicator("ok", `Đã khởi tạo & đẩy ${state.dispatches.length} chuyến lên GitHub Private!`);
+        if (manual) showToast("☁️ Đã tạo tệp đồng bộ trên GitHub thành công!");
+      } else if (remoteTs > localTs) {
+        state = remote.data;
+        saveState(true, true);
+        cfg.lastSyncAt = Date.now();
+        cfg.pendingPush = false;
+        saveCloudConfigObj(cfg);
+        updateCloudUiIndicator("ok", `Đã tự tải bản mới nhất từ mây (${state.dispatches.length} chuyến)!`);
+        renderActiveTab();
+        showToast(`☁️ Đã đồng bộ bản mới nhất (${state.dispatches.length} chuyến) từ thiết bị khác!`);
+      } else if (localTs > remoteTs || cfg.pendingPush) {
+        await putRemoteCloudFile(cfg, remote.sha, state);
+        cfg.lastSyncAt = Date.now();
+        cfg.pendingPush = false;
+        saveCloudConfigObj(cfg);
+        updateCloudUiIndicator("ok", `Đã tự đẩy bản mới nhất lên mây (${state.dispatches.length} chuyến)!`);
+        if (manual) showToast("☁️ Đã đồng bộ dữ liệu mới nhất lên GitHub!");
+      } else {
+        cfg.lastSyncAt = Date.now();
+        cfg.pendingPush = false;
+        saveCloudConfigObj(cfg);
+        updateCloudUiIndicator("ok", "Dữ liệu trên máy và đám mây đã khớp 100%!");
+        if (manual) showToast("✅ Dữ liệu trên iPhone/MacBook và GitHub đã khớp hoàn toàn!");
+      }
+    } catch (err) {
+      console.error("Cloud sync error:", err);
+      updateCloudUiIndicator("error", err.message || "Lỗi đồng bộ GitHub");
+      if (manual) showToast("🔴 " + (err.message || "Không thể đồng bộ GitHub"), 4500);
+    } finally {
+      cloudSyncInFlight = false;
+    }
+  }
+
+  function onCloudPillClick() {
+    const cfg = loadCloudConfig();
+    if (!cfg.token) {
+      switchTab("settings");
+      setTimeout(() => { const el = document.getElementById("cloudToken"); if (el) el.focus(); }, 100);
+      return;
+    }
+    cloudSyncNow("auto", true);
+  }
+
+  function saveState(skipLanPush = false, skipCloudPush = false) {
+    if (!skipCloudPush) state.updatedAt = Date.now();
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     } catch (e) {
@@ -2582,6 +2969,9 @@ window.DEFAULT_DISPATCH_DATA = {"version": "2026.2", "settings": {"regionName": 
     }
     if (lanSyncAvailable && !skipLanPush) {
       pushStateToLan();
+    }
+    if (!skipCloudPush) {
+      scheduleCloudPush();
     }
   }
 
@@ -4265,7 +4655,8 @@ window.DEFAULT_DISPATCH_DATA = {"version": "2026.2", "settings": {"regionName": 
     getScopedDispatches, getDaySnapshot, evaluateRequest, getMonthlyWorkloadCounts,
     autoRecommendAssignment, scanYearConflicts, buildZaloMessage,
     renderHeaderCounts, renderActiveTab, renderDashboardTab, renderMonthlyBarChart,
-    nextDispatchId, initLanSync, syncWithLanServer
+    nextDispatchId, initLanSync, syncWithLanServer,
+    loadCloudConfig, saveCloudConfigObj, updateCloudUiIndicator, cloudSyncNow, onCloudPillClick
   };
 
   // Expose top-level handlers
@@ -4273,6 +4664,8 @@ window.DEFAULT_DISPATCH_DATA = {"version": "2026.2", "settings": {"regionName": 
   window.toggleMobileMore = toggleMobileMore;
   window.scrollToConflictRadar = scrollToConflictRadar;
   window.syncWithLanServer = syncWithLanServer;
+  window.cloudSyncNow = cloudSyncNow;
+  window.onCloudPillClick = onCloudPillClick;
   window.onGlobalYearChange = onGlobalYearChange;
   window.renderQuickAvailability = renderQuickAvailability;
   window.jumpToDispatchWithQuickDates = jumpToDispatchWithQuickDates;
@@ -4316,7 +4709,8 @@ window.DEFAULT_DISPATCH_DATA = {"version": "2026.2", "settings": {"regionName": 
     getActiveDates, isStatusOccupying, getPoolVehicles, getMaintenancesOnDate,
     getScopedDispatches, getDaySnapshot, evaluateRequest,
     autoRecommendAssignment, buildZaloMessage,
-    renderHeaderCounts, renderActiveTab, renderMonthlyBarChart, nextDispatchId, initLanSync
+    renderHeaderCounts, renderActiveTab, renderMonthlyBarChart, nextDispatchId, initLanSync,
+    loadCloudConfig, saveCloudConfigObj, updateCloudUiIndicator, cloudSyncNow
   } = DX;
 
   function state() { return DX.getState(); }
@@ -6047,6 +6441,47 @@ window.DEFAULT_DISPATCH_DATA = {"version": "2026.2", "settings": {"regionName": 
     document.getElementById("setChiefName").value = s.chiefName || "";
     document.getElementById("setApproverTitle").value = s.approverTitle || "";
     document.getElementById("setApproverName").value = s.approverName || "";
+    const cfg = loadCloudConfig();
+    if (document.getElementById("cloudRepo")) document.getElementById("cloudRepo").value = cfg.repo || "phenry190419-sketch/dieu-xe-2026-data";
+    if (document.getElementById("cloudPath")) document.getElementById("cloudPath").value = cfg.path || "data.json";
+    if (document.getElementById("cloudBranch")) document.getElementById("cloudBranch").value = cfg.branch || "main";
+    if (document.getElementById("cloudToken")) document.getElementById("cloudToken").value = cfg.token || "";
+    if (document.getElementById("cloudAutoSync")) document.getElementById("cloudAutoSync").checked = cfg.autoSync !== false;
+    updateCloudUiIndicator(cfg.token ? (cfg.pendingPush ? "pending" : "idle") : "idle");
+  }
+
+  function toggleTokenVisibility() {
+    const inp = document.getElementById("cloudToken");
+    if (!inp) return;
+    inp.type = inp.type === "password" ? "text" : "password";
+  }
+
+  function saveCloudConfigAndSync() {
+    const cfg = loadCloudConfig();
+    cfg.repo = (document.getElementById("cloudRepo").value || "").trim() || "phenry190419-sketch/dieu-xe-2026-data";
+    cfg.path = (document.getElementById("cloudPath").value || "").trim() || "data.json";
+    cfg.branch = (document.getElementById("cloudBranch").value || "").trim() || "main";
+    cfg.token = (document.getElementById("cloudToken").value || "").trim();
+    cfg.autoSync = !!document.getElementById("cloudAutoSync").checked;
+    if (!cfg.token) {
+      showToast("⚠️ Vui lòng dán mã Token GitHub (github_pat_... hoặc ghp_...) trước!");
+      document.getElementById("cloudToken").focus();
+      return;
+    }
+    saveCloudConfigObj(cfg);
+    cloudSyncNow("auto", true);
+  }
+
+  function disconnectCloudSync() {
+    if (!confirm("Ngắt kết nối đồng bộ GitHub trên thiết bị này? Dữ liệu trên máy và trên mây đều được giữ nguyên.")) return;
+    const cfg = loadCloudConfig();
+    cfg.token = "";
+    cfg.pendingPush = false;
+    saveCloudConfigObj(cfg);
+    const inp = document.getElementById("cloudToken");
+    if (inp) inp.value = "";
+    updateCloudUiIndicator("idle");
+    showToast("🔌 Đã ngắt kết nối đồng bộ GitHub trên thiết bị này.");
   }
 
   function saveSettingsForm() {
@@ -6425,6 +6860,9 @@ window.DEFAULT_DISPATCH_DATA = {"version": "2026.2", "settings": {"regionName": 
   window.exportExcelSchedule = exportExcelSchedule;
   window.renderSettingsTab = renderSettingsTab;
   window.saveSettingsForm = saveSettingsForm;
+  window.toggleTokenVisibility = toggleTokenVisibility;
+  window.saveCloudConfigAndSync = saveCloudConfigAndSync;
+  window.disconnectCloudSync = disconnectCloudSync;
   window.exportBackupJSON = exportBackupJSON;
   window.importBackupJSON = importBackupJSON;
   window.openWipeDataModal = openWipeDataModal;
@@ -6437,8 +6875,23 @@ window.DEFAULT_DISPATCH_DATA = {"version": "2026.2", "settings": {"regionName": 
     window.resetDispatchForm(false);
     renderActiveTab();
     initLanSync();
+    const cfg = loadCloudConfig();
+    updateCloudUiIndicator(cfg.token ? (cfg.pendingPush ? "pending" : "idle") : "idle");
+    if (cfg.token && cfg.autoSync && navigator.onLine) {
+      cloudSyncNow("auto", false);
+    }
     if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
       navigator.serviceWorker.register("./sw.js").catch(() => {});
+    }
+  });
+  window.addEventListener("online", () => {
+    const cfg = loadCloudConfig();
+    if (cfg.token && cfg.autoSync) cloudSyncNow("auto", false);
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") {
+      const cfg = loadCloudConfig();
+      if (cfg.token && cfg.autoSync && navigator.onLine) cloudSyncNow("auto", false);
     }
   });
 })();
