@@ -1,4 +1,4 @@
-const CACHE_NAME = 'dieu-xe-2026-offline-v8';
+const CACHE_NAME = 'dieu-xe-2026-offline-v9';
 const CORE_ASSETS = [
   './',
   './index.html',
