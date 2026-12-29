@@ -1701,7 +1701,7 @@ button:active, .sel-chip:active, .q-pill:active { transform: scale(0.97); }
         <div class="year-box">
           <label for="globalYearSelect">Năm:</label>
           <select id="globalYearSelect" onchange="onGlobalYearChange()">
-            <option value="2026" selected>2026</option>
+            <option value="2026">2026</option>
             <option value="2027">2027</option>
             <option value="2028">2028</option>
             <option value="ALL">Tất cả năm</option>
@@ -2246,7 +2246,7 @@ button:active, .sel-chip:active, .q-pill:active { transform: scale(0.97); }
                   <th>Tên đầu mối</th>
                   <th>Cơ quan / Đơn vị</th>
                   <th>Số điện thoại</th>
-                  <th class="center">Số đợt xin xe (2026)</th>
+                  <th class="center">Tổng số đợt xin xe</th>
                   <th>Ghi chú</th>
                   <th class="center">Thao tác</th>
                 </tr>
@@ -2683,10 +2683,11 @@ window.DEFAULT_DISPATCH_DATA = {"version": "2026.2", "settings": {"regionName": 
   };
 
   // ==================== STATE ====================
+  let _bootRealYear = String(new Date().getFullYear());
   let state = loadState();
   let ui = {
     activeTab: "dashboard",
-    globalYear: "2026",
+    globalYear: _bootRealYear,
     listQuickFilter: "all",
     fleetSub: "vehicles",
     schedView: "gantt",
@@ -2758,7 +2759,8 @@ window.DEFAULT_DISPATCH_DATA = {"version": "2026.2", "settings": {"regionName": 
   }
 
   function getAvailableYears() {
-    const ys = new Set([2026, 2027, 2028, new Date().getFullYear()]);
+    const nowY = new Date().getFullYear();
+    const ys = new Set([2026, 2027, 2028, nowY, nowY + 1]);
     (state.years || []).forEach(y => { const n = Number(y); if (n >= 2000 && n <= 2100) ys.add(n); });
     (state.dispatches || []).forEach(d => {
       if (d.startDate && /^\d{4}/.test(d.startDate)) ys.add(Number(d.startDate.slice(0, 4)));
@@ -3853,7 +3855,7 @@ window.DEFAULT_DISPATCH_DATA = {"version": "2026.2", "settings": {"regionName": 
       + `<option value="ALL" ${cur === "ALL" ? "selected" : ""}>Tất cả năm</option>`
       + `<option value="__ADD__">＋ Tạo năm mới...</option>`;
     if (cur !== "ALL" && !years.includes(Number(cur))) {
-      ui.globalYear = String(years[0] || 2026);
+      ui.globalYear = String(new Date().getFullYear());
       sel.value = ui.globalYear;
     }
   }
@@ -6531,7 +6533,7 @@ window.DEFAULT_DISPATCH_DATA = {"version": "2026.2", "settings": {"regionName": 
   // ==================== TAB 6: REPORTS & ANALYTICS ====================
   function setReportRange(mode) {
     const years = getAvailableYears();
-    const yr = ui.globalYear === "ALL" ? String(years[0] || 2026) : ui.globalYear;
+    const yr = ui.globalYear === "ALL" ? String(new Date().getFullYear()) : ui.globalYear;
     if (mode === "year") {
       document.getElementById("repFrom").value = `${yr}-01-01`;
       document.getElementById("repTo").value = `${yr}-12-31`;
@@ -7404,8 +7406,15 @@ window.DEFAULT_DISPATCH_DATA = {"version": "2026.2", "settings": {"regionName": 
     const cfg = loadCloudConfig();
     if (cfg.token && cfg.autoSync) cloudSyncNow("auto", false);
   });
+  let _lastRealYear = String(new Date().getFullYear());
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible") {
+      const nowYr = String(new Date().getFullYear());
+      if (nowYr !== _lastRealYear) {
+        _lastRealYear = nowYr;
+        ui.globalYear = nowYr;
+        renderActiveTab();
+      }
       const cfg = loadCloudConfig();
       if (cfg.token && cfg.autoSync && navigator.onLine) cloudSyncNow("auto", false);
     }
