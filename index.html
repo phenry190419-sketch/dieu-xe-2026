@@ -4730,7 +4730,7 @@ window.DEFAULT_DISPATCH_DATA = {"version": "2026.2", "settings": {"regionName": 
               const details = dr.groupChecks.map(gc => {
                 const col = gc.shortage > 0 ? "#b91c1c" : (gc.need > 0 && gc.freeAfter === 0 ? "#b45309" : "#15803d");
                 const rfTxt = gc.reinforced > 0 ? ` <span style="color:#9a3412">(+${gc.reinforced} tăng cường)</span>` : "";
-                return `<span style="color:${col};font-weight:700">${esc(gc.label)}:</span> đã xếp ${gc.bookedBefore} + đội mình ${gc.need} = <b>${gc.bookedBefore + gc.need}/${gc.usable}</b>${rfTxt}${gc.inRepair ? ` (🔧${gc.inRepair} sửa)` : ""}`;
+                return `<span style="color:${col};font-weight:700">${esc(gc.label)}:</span> đã xếp ${gc.bookedBefore} + đang cần ${gc.need} = <b>${gc.bookedBefore + gc.need}/${gc.usable}</b>${rfTxt}${gc.inRepair ? ` (🔧${gc.inRepair} sửa)` : ""}`;
               }).join("<br>") || "<span style='color:var(--muted)'>Chưa chọn loại xe</span>";
               const onlyBoat = dr.groupChecks.length > 0 && dr.groupChecks.every(gc => getGroupUnitWord(gc.key) === "tàu");
               const stBadge = dr.dayConflict
