@@ -2641,6 +2641,14 @@ window.DEFAULT_DISPATCH_DATA = {"version": "2026.2", "settings": {"regionName": 
     return obj;
   }
 
+  function getGroupUnitWord(groupOrKey) {
+    const g = typeof groupOrKey === "string" ? findVehGroup(groupOrKey) : (groupOrKey || {});
+    if (g.key === "TIEN_HAI" || /tàu|xuồng|ca\s*nô|cano|vỏ\s*lãi/i.test(`${g.label || ""} ${g.short || ""}`)) {
+      return "tàu";
+    }
+    return "xe";
+  }
+
   function renderGroupBadge(groupKey, textOverride) {
     const g = findVehGroup(groupKey);
     const txt = textOverride !== undefined ? textOverride : g.short;
@@ -4037,9 +4045,10 @@ window.DEFAULT_DISPATCH_DATA = {"version": "2026.2", "settings": {"regionName": 
     const flEl = document.getElementById("dashFleetStatusWrap");
     flEl.innerHTML = `<div class="avail-grid">` + getVehGroups().filter(g => todaySnap.groups[g.key]?.poolTotal > 0).map(g => {
       const gd = todaySnap.groups[g.key];
+      const uWord = getGroupUnitWord(g);
       const cls = gd.freeCount < 0 ? "short" : (gd.freeCount === 0 ? "tight" : "ok");
       return `<div class="avail-box ${cls}">
-        <div class="avail-head"><span>${esc(g.short)}</span>${renderGroupBadge(g.key, `${gd.poolTotal} xe`)}</div>
+        <div class="avail-head"><span>${esc(g.short)}</span>${renderGroupBadge(g.key, `${gd.poolTotal} ${uWord}`)}</div>
         <div class="avail-num">${Math.max(0, gd.freeCount)} trống</div>
         <div class="avail-meta">Đang đi: <b>${gd.bookedCount}</b> • Hư sửa: <b>${gd.inRepairPlates.length}</b></div>
       </div>`;
@@ -4080,10 +4089,11 @@ window.DEFAULT_DISPATCH_DATA = {"version": "2026.2", "settings": {"regionName": 
     const cards = vGroups.filter(g => getPoolVehicles(g.key).length > 0).map(g => {
       const pool = getPoolVehicles(g.key).length;
       const mf = minFree[g.key] === 999 ? pool : minFree[g.key];
+      const uWord = getGroupUnitWord(g);
       const cls = mf <= 0 ? "short" : (mf === 1 ? "tight" : "ok");
       return `<div class="avail-box ${cls}">
         <div class="avail-head"><span>${esc(g.short)}</span>${renderGroupBadge(g.key, `Đội: ${pool}`)}</div>
-        <div class="avail-num">${mf > 0 ? `Còn ${mf} xe` : (mf === 0 ? "Hết xe (0)" : `Thiếu ${-mf}`)}</div>
+        <div class="avail-num">${mf > 0 ? `Còn ${mf} ${uWord}` : (mf === 0 ? `Hết ${uWord} (0)` : `Thiếu ${-mf} ${uWord}`)}</div>
         <div class="avail-meta">Cao điểm đã xếp: <b>${maxBooked[g.key]}</b>${repairSet[g.key].size ? ` • 🔧 ${repairSet[g.key].size} sửa` : ""}</div>
       </div>`;
     }).join("");
@@ -4297,9 +4307,10 @@ window.DEFAULT_DISPATCH_DATA = {"version": "2026.2", "settings": {"regionName": 
       const req = emptyVehReq();
       req[r.group] = r.count;
       const ev = evaluateRequest(r.startDate, r.endDate, [], req, [], []);
+      const uWord = getGroupUnitWord(r.group);
       const stPill = ev.severity === "conflict"
-        ? `<span class="badge st-khong_di">⚠️ Thiếu xe</span>`
-        : (ev.severity === "warn" ? `<span class="badge st-cho_duyet">Sát mức</span>` : `<span class="badge st-xong">✓ Đủ xe</span>`);
+        ? `<span class="badge st-khong_di">⚠️ Thiếu ${uWord}</span>`
+        : (ev.severity === "warn" ? `<span class="badge st-cho_duyet">Sát mức</span>` : `<span class="badge st-xong">✓ Đủ ${uWord}</span>`);
       return `<div class="batch-row">
         <input type="date" value="${esc(r.startDate)}" onchange="updateBatchRow(${i},'startDate',this.value)" />
         <input type="date" value="${esc(r.endDate)}" onchange="updateBatchRow(${i},'endDate',this.value)" />
@@ -4719,9 +4730,10 @@ window.DEFAULT_DISPATCH_DATA = {"version": "2026.2", "settings": {"regionName": 
                 const rfTxt = gc.reinforced > 0 ? ` <span style="color:#9a3412">(+${gc.reinforced} tăng cường)</span>` : "";
                 return `<span style="color:${col};font-weight:700">${esc(gc.label)}:</span> đã xếp ${gc.bookedBefore} + đội mình ${gc.need} = <b>${gc.bookedBefore + gc.need}/${gc.usable}</b>${rfTxt}${gc.inRepair ? ` (🔧${gc.inRepair} sửa)` : ""}`;
               }).join("<br>") || "<span style='color:var(--muted)'>Chưa chọn loại xe</span>";
+              const onlyBoat = dr.groupChecks.length > 0 && dr.groupChecks.every(gc => getGroupUnitWord(gc.key) === "tàu");
               const stBadge = dr.dayConflict
                 ? `<span class="badge st-khong_di">Thiếu</span>`
-                : (dr.dayTight ? `<span class="badge st-cho_duyet">Hết dư</span>` : `<span class="badge st-xong">Đủ xe</span>`);
+                : (dr.dayTight ? `<span class="badge st-cho_duyet">Hết dư</span>` : `<span class="badge st-xong">${onlyBoat ? "Đủ tàu" : "Đủ xe"}</span>`);
               return `<tr>
                 <td style="white-space:nowrap"><b>${isoToShort(dr.date)}</b> (${getDowVi(dr.date)})</td>
                 <td>${details}</td>
@@ -4932,7 +4944,7 @@ window.DEFAULT_DISPATCH_DATA = {"version": "2026.2", "settings": {"regionName": 
 
   // Export core internals to sibling script via window._DX
   window._DX = {
-    DEFAULT_VEH_GROUPS, getVehGroups, findVehGroup, addCustomVehicleGroup, renderGroupBadge,
+    DEFAULT_VEH_GROUPS, getVehGroups, findVehGroup, addCustomVehicleGroup, getGroupUnitWord, renderGroupBadge,
     STATUS_META, DOC_META, MAINT_TYPES,
     getState: () => state,
     setState: (s) => { state = s; },
@@ -4993,7 +5005,7 @@ window.DEFAULT_DISPATCH_DATA = {"version": "2026.2", "settings": {"regionName": 
 
   const DX = window._DX;
   const {
-    DEFAULT_VEH_GROUPS, getVehGroups, findVehGroup, addCustomVehicleGroup, renderGroupBadge,
+    DEFAULT_VEH_GROUPS, getVehGroups, findVehGroup, addCustomVehicleGroup, getGroupUnitWord, renderGroupBadge,
     STATUS_META, DOC_META, MAINT_TYPES,
     ui, saveState, deepClone,
     pad2, getTodayISO, parseISO, toISO, addDaysISO, diffDaysISO, enumerateDates,
@@ -6052,10 +6064,11 @@ window.DEFAULT_DISPATCH_DATA = {"version": "2026.2", "settings": {"regionName": 
     const groups = getVehGroups();
     const rows = groups.map(g => {
       const cnt = state().vehicles.filter(v => v.group === g.key).length;
+      const uWord = getGroupUnitWord(g);
       return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid #edf2ed">
         <div>
           ${renderGroupBadge(g.key, g.label)}
-          <span style="font-size:11.5px;color:var(--muted);margin-left:6px">(${cnt} xe trong danh mục)</span>
+          <span style="font-size:11.5px;color:var(--muted);margin-left:6px">(${cnt} ${uWord} trong danh mục)</span>
         </div>
         <div>
           ${g.builtIn ? `<span style="font-size:11px;color:#94a3b8">Mặc định</span>` : `<button class="btn btn-xs btn-outline-danger" onclick="deleteCustomVehGroup('${esc(g.key)}')">🗑️ Xóa</button>`}
@@ -6125,10 +6138,45 @@ window.DEFAULT_DISPATCH_DATA = {"version": "2026.2", "settings": {"regionName": 
     }
   }
 
+  function normalizePlateKey(plate) {
+    return String(plate || "").trim().toUpperCase().replace(/[\s\-_.]+/g, "");
+  }
+
+  function findDuplicateVehicle(bienSo, excludeId = "") {
+    const key = normalizePlateKey(bienSo);
+    if (!key) return null;
+    return state().vehicles.find(v => v.id !== excludeId && normalizePlateKey(v.bienSo) === key) || null;
+  }
+
+  function checkVehiclePlateDup(excludeId = "") {
+    const inp = document.getElementById("mvBienSo");
+    const warn = document.getElementById("mvPlateDupWarn");
+    if (!inp || !warn) return;
+    const dup = findDuplicateVehicle(inp.value, excludeId);
+    if (dup) {
+      const gLabel = findVehGroup(dup.group).label;
+      const poolTxt = dup.inPool ? "Trực tiếp điều động" : "Dự bị / Tăng cường";
+      inp.style.borderColor = "#dc2626";
+      inp.style.background = "#fff5f5";
+      warn.style.display = "block";
+      warn.innerHTML = `⚠️ Biển số / Số hiệu <b>${esc(dup.bienSo)}</b> đã có sẵn trong danh mục (<b>${esc(dup.nhanXe)}</b> • ${esc(gLabel)} • ${poolTxt})! Không cần thêm trùng.`;
+    } else {
+      inp.style.borderColor = "";
+      inp.style.background = "";
+      warn.style.display = "none";
+      warn.innerHTML = "";
+    }
+  }
+
   function openVehicleModal(id = null) {
     const v = id ? state().vehicles.find(x => x.id === id) : { id: "", bienSo: "", group: "ISUZU", nhanXe: "", loaiXe: "Vận tải", taiTrong: "", inPool: true, defaultDriver: "", ghiChu: "" };
+    const safeId = id || "";
     const body = `<div class="form-grid-2">
-      <div class="form-group"><label>Biển số xe <span class="req">*</span></label><input type="text" id="mvBienSo" value="${esc(v.bienSo)}" placeholder="VD: KK 1520" /></div>
+      <div class="form-group">
+        <label>Biển số xe / Số hiệu tàu <span class="req">*</span></label>
+        <input type="text" id="mvBienSo" value="${esc(v.bienSo)}" placeholder="VD: KK 1520 hoặc 18-04-06" oninput="checkVehiclePlateDup('${safeId}')" />
+        <div id="mvPlateDupWarn" style="display:none;margin-top:5px;padding:7px 9px;border-radius:7px;background:#fef2f2;border:1px solid #fca5a5;color:#991b1b;font-size:12px;line-height:1.4"></div>
+      </div>
       <div class="form-group"><label>Nhóm phương tiện</label>
         <select id="mvGroup" onchange="onModalVehGroupSelectChange()">
           ${getVehGroups().map(g => `<option value="${esc(g.key)}" ${v.group === g.key ? "selected" : ""}>${esc(g.label)}</option>`).join("")}
@@ -6148,7 +6196,7 @@ window.DEFAULT_DISPATCH_DATA = {"version": "2026.2", "settings": {"regionName": 
       <div class="form-group"><label>Quỹ điều động</label><select id="mvInPool"><option value="1" ${v.inPool ? "selected" : ""}>Trực tiếp điều động</option><option value="0" ${!v.inPool ? "selected" : ""}>Dự bị / Tăng cường</option></select></div>
       <div class="form-group"><label>Ghi chú</label><input type="text" id="mvGhiChu" value="${esc(v.ghiChu)}" /></div>
     </div>`;
-    openModal(id ? `Chỉnh sửa xe ${v.bienSo}` : "Thêm phương tiện mới", body, `
+    openModal(id ? `Chỉnh sửa phương tiện ${v.bienSo}` : "Thêm phương tiện mới", body, `
       <button class="btn" onclick="closeModal()">Hủy</button>
       <button class="btn btn-primary" onclick="saveVehicleModal('${id || ""}')">💾 Lưu phương tiện</button>
     `);
@@ -6156,7 +6204,18 @@ window.DEFAULT_DISPATCH_DATA = {"version": "2026.2", "settings": {"regionName": 
 
   function saveVehicleModal(id) {
     const bienSo = document.getElementById("mvBienSo").value.trim();
-    if (!bienSo) { showToast("⚠️ Nhập biển số xe!"); return; }
+    if (!bienSo) { showToast("⚠️ Nhập biển số xe / số hiệu phương tiện!"); return; }
+    const dup = findDuplicateVehicle(bienSo, id || "");
+    if (dup) {
+      checkVehiclePlateDup(id || "");
+      const gLabel = findVehGroup(dup.group).label;
+      const poolTxt = dup.inPool ? "Trực tiếp điều động" : "Dự bị / Tăng cường";
+      const msg = `Phương tiện có biển số/số hiệu "${dup.bienSo}" đã tồn tại trong danh mục!\n\n• Nhãn hiệu: ${dup.nhanXe}\n• Nhóm: ${gLabel}\n• Quỹ điều động: ${poolTxt}\n\nVui lòng kiểm tra lại, không thêm trùng phương tiện đã có sẵn.`;
+      showToast(`⚠️ Biển số ${dup.bienSo} đã tồn tại — không thêm trùng!`, 4500);
+      alert(msg);
+      document.getElementById("mvBienSo")?.focus();
+      return;
+    }
     let grpVal = document.getElementById("mvGroup").value;
     if (grpVal === "__NEW__") {
       const lbl = (document.getElementById("mvNewGroupName")?.value || "").trim();
@@ -6578,8 +6637,9 @@ window.DEFAULT_DISPATCH_DATA = {"version": "2026.2", "settings": {"regionName": 
     document.getElementById("repVehBreakdown").innerHTML = getVehGroups().map(g => {
       const v = byGroup[g.key] || 0;
       const pct = totalVehTrips ? Math.round((v / totalVehTrips) * 100) : 0;
+      const uWord = getGroupUnitWord(g);
       return `<div class="prog-row">
-        <div class="prog-head"><span>${esc(g.label)}</span><span><b>${v}</b> lượt xe (${pct}%)</span></div>
+        <div class="prog-head"><span>${esc(g.label)}</span><span><b>${v}</b> lượt ${uWord} (${pct}%)</span></div>
         <div class="prog-track"><div class="prog-fill" style="width:${Math.round((v / maxGrp) * 100)}%;background:${g.color}"></div></div>
       </div>`;
     }).join("");
@@ -7295,6 +7355,7 @@ window.DEFAULT_DISPATCH_DATA = {"version": "2026.2", "settings": {"regionName": 
   window.deleteCustomVehGroup = deleteCustomVehGroup;
   window.onModalVehGroupSelectChange = onModalVehGroupSelectChange;
   window.addInlineGroupInVehicleModal = addInlineGroupInVehicleModal;
+  window.checkVehiclePlateDup = checkVehiclePlateDup;
   window.openVehicleModal = openVehicleModal;
   window.saveVehicleModal = saveVehicleModal;
   window.deleteVehicle = deleteVehicle;
