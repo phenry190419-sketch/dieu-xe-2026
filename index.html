@@ -1672,6 +1672,157 @@ button:active, .sel-chip:active, .q-pill:active { transform: scale(0.97); }
 }
 .cal-dots { display: none; }
 
+/* Contact & Phone History Suggestion Box */
+.phone-suggest-box {
+  margin-top: 6px;
+  border-radius: 9px;
+  border: 1.5px solid #93c5fd;
+  background: #eff6ff;
+  padding: 7px 9px;
+  font-size: 12px;
+}
+.phone-suggest-box.warn {
+  border-color: #f59e0b;
+  background: #fffbeb;
+}
+.phone-suggest-box.matched {
+  border-color: #86efac;
+  background: #f0fdf4;
+  color: #166534;
+  padding: 6px 9px;
+}
+.phone-suggest-hdr {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #1e40af;
+  margin-bottom: 5px;
+}
+.phone-suggest-box.warn .phone-suggest-hdr { color: #92400e; }
+.phone-suggest-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  max-height: 175px;
+  overflow-y: auto;
+}
+.phone-suggest-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  background: #fff;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  cursor: pointer;
+  text-align: left;
+  transition: background 0.12s, border-color 0.12s;
+  width: 100%;
+  font-family: inherit;
+}
+.phone-suggest-item:hover, .phone-suggest-item:active {
+  background: #dbeafe;
+  border-color: #3b82f6;
+}
+.phone-suggest-main {
+  min-width: 0;
+  flex: 1;
+}
+.phone-suggest-name {
+  font-weight: 700;
+  color: #0f172a;
+  font-size: 12.2px;
+  line-height: 1.3;
+}
+.phone-suggest-phone {
+  color: #1d4ed8;
+  font-weight: 800;
+  font-size: 12.5px;
+  margin-left: 4px;
+}
+.phone-suggest-meta {
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.phone-suggest-pick {
+  flex-shrink: 0;
+  background: var(--primary);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 4px 8px;
+  border-radius: 6px;
+}
+
+/* Trung đội Vận tải Notification Badges */
+.vt-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2.5px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  border: 1px solid transparent;
+  cursor: pointer;
+  font-family: inherit;
+  line-height: 1.35;
+  white-space: nowrap;
+  transition: all 0.12s ease;
+}
+.vt-pill-done {
+  background: #dcfce7;
+  color: #166534;
+  border-color: #86efac;
+}
+.vt-pill-done:hover { background: #bbf7d0; }
+.vt-pill-todo {
+  background: #fef3c7;
+  color: #92400e;
+  border-color: #fcd34d;
+}
+.vt-pill-todo:hover { background: #fde68a; }
+.vt-check-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 9px 12px;
+  margin-bottom: 12px;
+  border-radius: 9px;
+  border: 1.5px solid #cbd5e1;
+  background: #f8fafc;
+}
+.vt-check-bar.is-done {
+  border-color: #86efac;
+  background: #f0fdf4;
+}
+.vt-check-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.8px;
+  font-weight: 700;
+  color: var(--text);
+  cursor: pointer;
+}
+.vt-check-label input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  accent-color: #15803d;
+  cursor: pointer;
+}
+
+
 
   </style>
 </head>
@@ -1855,12 +2006,12 @@ button:active, .sel-chip:active, .q-pill:active { transform: scale(0.97); }
           <div class="form-grid-2" style="margin-bottom:11px">
             <div class="form-group">
               <label>Đơn vị xin xe <span class="req">*</span></label>
-              <input type="text" id="dfUnit" list="unitDatalist" placeholder="VD: Ban Quân khí, Trung đoàn 893..." oninput="updateZaloPreview()" />
+              <input type="text" id="dfUnit" list="unitDatalist" placeholder="VD: Ban Quân khí, Trung đoàn 893..." oninput="updateZaloPreview();renderContactPhoneSuggestions()" />
               <datalist id="unitDatalist"></datalist>
             </div>
             <div class="form-group">
               <label>Đầu mối liên hệ (Cột 1)</label>
-              <input type="text" id="dfContact" list="contactDatalist" placeholder="VD: Lil, Diệu ban CB, Liên hệ Trung tác huấn..." onchange="onContactSelected()" oninput="updateZaloPreview()" />
+              <input type="text" id="dfContact" list="contactDatalist" autocomplete="off" placeholder="VD: Lil, Diệu ban CB, Liên hệ Trung tác huấn..." onchange="onContactSelected()" oninput="onContactInput()" onfocus="renderContactPhoneSuggestions()" />
               <datalist id="contactDatalist"></datalist>
             </div>
           </div>
@@ -1868,7 +2019,8 @@ button:active, .sel-chip:active, .q-pill:active { transform: scale(0.97); }
           <div class="form-grid-2" style="margin-bottom:11px">
             <div class="form-group">
               <label>Số điện thoại liên hệ</label>
-              <input type="text" id="dfPhone" placeholder="VD: 0974.766.928" oninput="updateZaloPreview()" />
+              <input type="text" id="dfPhone" autocomplete="off" placeholder="VD: 0974.766.928" oninput="onPhoneInput()" onfocus="renderContactPhoneSuggestions(true)" />
+              <div id="dfPhoneSuggestWrap" style="display:none"></div>
             </div>
             <div class="form-group">
               <label>Trạng thái thực hiện</label>
@@ -1966,9 +2118,17 @@ button:active, .sel-chip:active, .q-pill:active { transform: scale(0.97); }
             </div>
           </div>
 
-          <div class="form-group" style="margin-bottom:14px">
+          <div class="form-group" style="margin-bottom:11px">
             <label>Ghi chú thêm (sự cố, đường xá, lưu ý bàn giao)</label>
             <textarea id="dfNote" rows="2" placeholder="VD: Xe KIA sửa xong ngày 14, đón bộ đội tại cổng chính..." oninput="updateZaloPreview()"></textarea>
+          </div>
+
+          <div class="vt-check-bar" id="dfNotifiedVTBar">
+            <label class="vt-check-label">
+              <input type="checkbox" id="dfNotifiedVT" onchange="onNotifiedVTCheckboxChange()" />
+              <span>📣 Đã thông báo lịch chuyến này cho Trung đội Vận tải</span>
+            </label>
+            <span id="dfNotifiedVTTime" style="font-size:11.5px;color:#15803d;font-weight:600"></span>
           </div>
 
           <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;padding-top:10px;border-top:1px solid var(--border)">
@@ -3183,6 +3343,36 @@ window.DEFAULT_DISPATCH_DATA = {"version": "2026.2", "settings": {"regionName": 
     return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
   }
 
+  function formatNowShort() {
+    const d = new Date();
+    return `${pad2(d.getDate())}/${pad2(d.getMonth() + 1)} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+  }
+
+  function stripVNCore(str) {
+    return String(str || "")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/đ/g, "d")
+      .replace(/Đ/g, "D")
+      .toLowerCase();
+  }
+
+  function normalizePhoneDigits(str) {
+    return String(str || "").replace(/\D/g, "");
+  }
+
+  function renderNotifiedVTPill(d, opts = {}) {
+    if (!d) return "";
+    const compact = !!opts.compact;
+    const forceShow = !!opts.forceShow;
+    if (d.notifiedVT) {
+      const tStr = !compact && d.notifiedVTAt ? ` (${esc(d.notifiedVTAt)})` : "";
+      return `<button type="button" class="vt-pill vt-pill-done" title="Đã thông báo Trung đội Vận tải${d.notifiedVTAt ? " lúc " + esc(d.notifiedVTAt) : ""} — bấm để đổi" onclick="event.stopPropagation();toggleNotifiedVT('${d.id}')">📣 Đã báo VT${tStr}</button>`;
+    }
+    if (!forceShow && (!isStatusOccupying(d.status) || d.status === "xong")) return "";
+    return `<button type="button" class="vt-pill vt-pill-todo" title="Chưa báo Trung đội Vận tải — bấm để đánh dấu Đã báo" onclick="event.stopPropagation();toggleNotifiedVT('${d.id}')">🔔 Chưa báo VT</button>`;
+  }
+
   function parseISO(iso) {
     if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return null;
     const [y, m, d] = iso.split("-").map(Number);
@@ -3983,7 +4173,7 @@ window.DEFAULT_DISPATCH_DATA = {"version": "2026.2", "settings": {"regionName": 
               </td>
               <td>
                 <div style="font-weight:700">${esc(d.mission)}</div>
-                <div style="font-size:11.5px;color:var(--muted)">${esc(d.unit)} • <span class="badge ${st.cls}">${st.label}</span></div>
+                <div style="font-size:11.5px;color:var(--muted);display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:2px"><span>${esc(d.unit)}</span> <span class="badge ${st.cls}">${st.label}</span> ${renderNotifiedVTPill(d, { compact: true })}</div>
               </td>
               <td>
                 <div style="font-weight:700">${esc(d.vehicleText || formatVehicleReqText(getEffectiveVehReq(d)))}</div>
@@ -4011,6 +4201,7 @@ window.DEFAULT_DISPATCH_DATA = {"version": "2026.2", "settings": {"regionName": 
           <div class="m-card-meta">
             <span>🏛️ <b>${esc(d.unit)}</b></span>
             ${renderGroupBadge(getPrimaryGroup(d), d.vehicleText || formatVehicleReqText(getEffectiveVehReq(d)))}
+            ${renderNotifiedVTPill(d, { compact: true })}
             ${isReinforcedDispatch(d) ? `<span class="badge bg-reinforce">🤝 Tăng cường: ${esc(d.reinforce.unit || "ĐV bạn")}</span>` : ""}
             ${d.assignedPlates?.length ? `<span>🔢 <b>${esc(d.assignedPlates.join(", "))}</b></span>` : ""}
             ${d.drivers?.length ? `<span>👨‍✈️ <b>${esc(d.drivers.join(", "))}</b></span>` : ""}
@@ -4150,8 +4341,223 @@ window.DEFAULT_DISPATCH_DATA = {"version": "2026.2", "settings": {"regionName": 
     }
     const cdl = document.getElementById("contactDatalist");
     if (cdl) {
-      cdl.innerHTML = (state.contacts || []).map(c => `<option value="${esc(c.name)}">${esc(c.unit)}${c.phone ? " • " + esc(c.phone) : ""}</option>`).join("");
+      const seen = new Set();
+      const opts = [];
+      buildContactPhoneHistory().forEach(it => {
+        if (!it.name) return;
+        const k = stripVNCore(it.name);
+        if (seen.has(k)) return;
+        seen.add(k);
+        opts.push(`<option value="${esc(it.name)}">${esc(it.unit || "")}${it.phone ? " • " + esc(it.phone) : ""}</option>`);
+      });
+      cdl.innerHTML = opts.join("");
     }
+  }
+
+  let _phoneSuggestCache = [];
+  let _phoneSuggestDismissed = false;
+
+  function buildContactPhoneHistory() {
+    const map = new Map();
+    const sorted = [...(state.dispatches || [])].sort((a, b) => (b.startDate || "").localeCompare(a.startDate || "") || (b.excelRow || 0) - (a.excelRow || 0));
+    sorted.forEach(d => {
+      const name = String(d.contact || "").trim();
+      const phone = String(d.phone || "").trim();
+      if (!name && !phone) return;
+      const pDigits = normalizePhoneDigits(phone);
+      const key = `${stripVNCore(name)}|${pDigits}`;
+      const existing = map.get(key);
+      if (existing) {
+        existing.count++;
+        if (!existing.unit && d.unit) existing.unit = d.unit;
+      } else {
+        map.set(key, {
+          name: name || "(Không ghi tên)",
+          rawName: name,
+          phone,
+          pDigits,
+          unit: String(d.unit || "").trim(),
+          lastDate: d.startDate || "",
+          lastMission: String(d.mission || "").trim(),
+          count: 1,
+          source: "history"
+        });
+      }
+    });
+    (state.contacts || []).forEach(c => {
+      const name = String(c.name || "").trim();
+      const phone = String(c.phone || "").trim();
+      if (!name && !phone) return;
+      const pDigits = normalizePhoneDigits(phone);
+      const key = `${stripVNCore(name)}|${pDigits}`;
+      if (!map.has(key)) {
+        map.set(key, {
+          name: name || "(Không ghi tên)",
+          rawName: name,
+          phone,
+          pDigits,
+          unit: String(c.unit || "").trim(),
+          lastDate: "",
+          lastMission: "",
+          count: 0,
+          source: "directory"
+        });
+      } else {
+        const ex = map.get(key);
+        if (!ex.unit && c.unit) ex.unit = c.unit;
+      }
+    });
+    // Drop entries without phone if same person already has a phone entry
+    const namesWithPhone = new Set();
+    map.forEach(v => { if (v.pDigits && v.rawName) namesWithPhone.add(stripVNCore(v.rawName)); });
+    return Array.from(map.values())
+      .filter(v => v.pDigits || !namesWithPhone.has(stripVNCore(v.rawName)))
+      .sort((a, b) => (b.pDigits ? 1 : 0) - (a.pDigits ? 1 : 0) || (b.lastDate || "").localeCompare(a.lastDate || "") || b.count - a.count);
+  }
+
+  function renderContactPhoneSuggestions(fromPhoneFocus = false) {
+    const wrap = document.getElementById("dfPhoneSuggestWrap");
+    if (!wrap) return;
+    if (_phoneSuggestDismissed && !fromPhoneFocus) { wrap.style.display = "none"; return; }
+    const contactVal = (document.getElementById("dfContact")?.value || "").trim();
+    const phoneVal = (document.getElementById("dfPhone")?.value || "").trim();
+    const unitVal = (document.getElementById("dfUnit")?.value || "").trim();
+    const cNorm = stripVNCore(contactVal);
+    const pDigits = normalizePhoneDigits(phoneVal);
+    const uNorm = stripVNCore(unitVal);
+
+    if (!cNorm && !pDigits && !(fromPhoneFocus && uNorm)) {
+      wrap.style.display = "none";
+      wrap.innerHTML = "";
+      _phoneSuggestCache = [];
+      return;
+    }
+
+    const hist = buildContactPhoneHistory().filter(it => it.pDigits.length >= 6);
+    const cTokens = cNorm.split(/\s+/).filter(w => w.length >= 2);
+    const scored = [];
+    hist.forEach(it => {
+      const nNorm = stripVNCore(it.rawName);
+      const itUNorm = stripVNCore(it.unit);
+      let score = 0;
+      let nameMatched = false;
+      let phoneMatched = false;
+
+      if (cNorm && nNorm) {
+        if (nNorm === cNorm) { score += 100; nameMatched = true; }
+        else if (nNorm.includes(cNorm) || (cNorm.length >= 3 && cNorm.includes(nNorm))) { score += 78; nameMatched = true; }
+        else if (cTokens.length && cTokens.some(t => nNorm.includes(t))) { score += 52; nameMatched = true; }
+      }
+      if (pDigits.length >= 3) {
+        if (it.pDigits === pDigits) { score += 100; phoneMatched = true; }
+        else if (it.pDigits.includes(pDigits) || pDigits.includes(it.pDigits)) { score += 68; phoneMatched = true; }
+      }
+      if (uNorm && itUNorm && (itUNorm.includes(uNorm) || uNorm.includes(itUNorm))) {
+        score += (nameMatched || phoneMatched) ? 14 : (fromPhoneFocus && !cNorm && !pDigits ? 45 : 0);
+      }
+      if (score >= 45) scored.push({ it, score, nameMatched, phoneMatched });
+    });
+
+    scored.sort((a, b) => b.score - a.score || (b.it.lastDate || "").localeCompare(a.it.lastDate || "") || b.it.count - a.it.count);
+    const top = scored.slice(0, 5);
+    if (!top.length) {
+      wrap.style.display = "none";
+      wrap.innerHTML = "";
+      _phoneSuggestCache = [];
+      return;
+    }
+
+    // Check if current Contact + Phone already exactly match a previous record
+    const exactMatch = cNorm && pDigits.length >= 6 && top.find(x => stripVNCore(x.it.rawName) === cNorm && x.it.pDigits === pDigits);
+    if (exactMatch) {
+      const it = exactMatch.it;
+      const srcTxt = it.lastDate ? `chuyến ${isoToVi(it.lastDate)}` : "Danh bạ";
+      wrap.style.display = "block";
+      wrap.innerHTML = `<div class="phone-suggest-box matched">✅ Đã khớp chuyến trước: <b>${esc(it.rawName || it.name)}</b> — <b>${esc(it.phone)}</b> <span style="opacity:.85">(${srcTxt}${it.unit ? " • " + esc(it.unit) : ""})</span></div>`;
+      _phoneSuggestCache = [];
+      return;
+    }
+
+    // Detect possible typo/mismatch (name matched previous trip with different phone, OR phone matched different name)
+    const phoneMismatch = cNorm && pDigits.length >= 4 && top.some(x => x.nameMatched && x.it.pDigits !== pDigits);
+    const nameMismatch = cNorm && pDigits.length >= 6 && top.some(x => x.it.pDigits === pDigits && stripVNCore(x.it.rawName) !== cNorm);
+    const isWarn = !!(phoneMismatch || nameMismatch);
+
+    _phoneSuggestCache = top.map(x => x.it);
+    const hdrText = isWarn
+      ? "⚠️ Kiểm tra lại tên / SĐT — Chuyến trước lưu khác:"
+      : "📞 Gợi ý SĐT & tên từ các chuyến trước (chạm để điền nhanh):";
+
+    wrap.style.display = "block";
+    wrap.innerHTML = `<div class="phone-suggest-box ${isWarn ? "warn" : ""}">
+      <div class="phone-suggest-hdr">
+        <span>${hdrText}</span>
+        <button type="button" class="btn btn-xs" style="padding:1px 6px;font-size:10.5px" onclick="dismissPhoneSuggestions()">Ẩn</button>
+      </div>
+      <div class="phone-suggest-list">
+        ${_phoneSuggestCache.map((it, idx) => {
+          const tripTxt = it.lastDate ? `Chuyến ${isoToVi(it.lastDate)}${it.count > 1 ? ` (${it.count} chuyến)` : ""}` : "Danh bạ";
+          return `<button type="button" class="phone-suggest-item" onclick="pickContactPhoneSuggestion(${idx})">
+            <div class="phone-suggest-main">
+              <div class="phone-suggest-name">👤 ${esc(it.name)} <span class="phone-suggest-phone">📞 ${esc(it.phone)}</span></div>
+              <div class="phone-suggest-meta">${esc(it.unit || "Đơn vị")} • ${tripTxt}${it.lastMission ? " • " + esc(it.lastMission) : ""}</div>
+            </div>
+            <span class="phone-suggest-pick">Chọn</span>
+          </button>`;
+        }).join("")}
+      </div>
+    </div>`;
+  }
+
+  function pickContactPhoneSuggestion(idx) {
+    const it = _phoneSuggestCache[idx];
+    if (!it) return;
+    if (it.rawName) document.getElementById("dfContact").value = it.rawName;
+    if (it.phone) document.getElementById("dfPhone").value = it.phone;
+    if (it.unit && !document.getElementById("dfUnit").value.trim()) {
+      document.getElementById("dfUnit").value = it.unit;
+    }
+    _phoneSuggestDismissed = false;
+    updateZaloPreview();
+    renderContactPhoneSuggestions();
+    showToast(`✅ Đã điền: ${it.rawName || it.name} — ${it.phone}`);
+  }
+
+  function dismissPhoneSuggestions() {
+    _phoneSuggestDismissed = true;
+    const wrap = document.getElementById("dfPhoneSuggestWrap");
+    if (wrap) wrap.style.display = "none";
+  }
+
+  function onContactInput() {
+    _phoneSuggestDismissed = false;
+    updateZaloPreview();
+    renderContactPhoneSuggestions();
+  }
+
+  function onPhoneInput() {
+    _phoneSuggestDismissed = false;
+    updateZaloPreview();
+    renderContactPhoneSuggestions();
+  }
+
+  function syncNotifiedVTBarUI(checked, timeStr) {
+    const cb = document.getElementById("dfNotifiedVT");
+    const bar = document.getElementById("dfNotifiedVTBar");
+    const tm = document.getElementById("dfNotifiedVTTime");
+    if (cb) cb.checked = !!checked;
+    if (bar) bar.classList.toggle("is-done", !!checked);
+    if (tm) {
+      const ts = checked ? (timeStr || formatNowShort()) : "";
+      tm.dataset.ts = ts;
+      tm.textContent = ts ? `Đã báo lúc: ${ts}` : "";
+    }
+  }
+
+  function onNotifiedVTCheckboxChange() {
+    const cb = document.getElementById("dfNotifiedVT");
+    const tm = document.getElementById("dfNotifiedVTTime");
+    syncNotifiedVTBarUI(cb?.checked, cb?.checked ? (tm?.dataset.ts || formatNowShort()) : "");
   }
 
   function openNewDispatchForm(prefill = {}) {
@@ -4193,6 +4599,10 @@ window.DEFAULT_DISPATCH_DATA = {"version": "2026.2", "settings": {"regionName": 
     document.getElementById("dfDocType").value = "ke_hoach";
     document.getElementById("dfDocText").value = "Có gửi kế hoạch";
     document.getElementById("dfNote").value = "";
+    syncNotifiedVTBarUI(false, "");
+    _phoneSuggestDismissed = false;
+    const psWrap = document.getElementById("dfPhoneSuggestWrap");
+    if (psWrap) { psWrap.style.display = "none"; psWrap.innerHTML = ""; }
     if (document.getElementById("dfReinforceMode")) document.getElementById("dfReinforceMode").value = "internal";
     if (document.getElementById("dfReinforceUnit")) document.getElementById("dfReinforceUnit").value = "";
     if (document.getElementById("dfReinforceInfo")) document.getElementById("dfReinforceInfo").value = "";
@@ -4232,6 +4642,9 @@ window.DEFAULT_DISPATCH_DATA = {"version": "2026.2", "settings": {"regionName": 
     document.getElementById("dfDocText").value = rec.docText || "";
     document.getElementById("dfVehicleText").value = rec.vehicleText || formatVehicleReqText(getEffectiveVehReq(rec));
     document.getElementById("dfNote").value = rec.note || "";
+    syncNotifiedVTBarUI(!!rec.notifiedVT, rec.notifiedVTAt || "");
+    _phoneSuggestDismissed = false;
+    renderContactPhoneSuggestions();
     const rf = rec.reinforce || { mode: "internal", unit: "", info: "", req: {} };
     if (document.getElementById("dfReinforceMode")) document.getElementById("dfReinforceMode").value = rf.mode || "internal";
     if (document.getElementById("dfReinforceUnit")) document.getElementById("dfReinforceUnit").value = rf.unit || "";
@@ -4254,6 +4667,7 @@ window.DEFAULT_DISPATCH_DATA = {"version": "2026.2", "settings": {"regionName": 
     document.getElementById("dispatchFormHeading").textContent = "📑 Nhân bản chuyến mới từ hiệp đồng cũ";
     document.getElementById("btnCancelEdit").style.display = "none";
     document.getElementById("dfStatus").value = "da_xep_lich";
+    syncNotifiedVTBarUI(false, "");
     const today = getTodayISO();
     document.getElementById("dfStartDate").value = today;
     document.getElementById("dfEndDate").value = today;
@@ -4330,12 +4744,14 @@ window.DEFAULT_DISPATCH_DATA = {"version": "2026.2", "settings": {"regionName": 
   }
 
   function onContactSelected() {
-    const val = document.getElementById("dfContact").value.trim().toLowerCase();
-    const found = (state.contacts || []).find(c => c.name.toLowerCase() === val);
+    const val = stripVNCore(document.getElementById("dfContact").value.trim());
+    const found = buildContactPhoneHistory().find(c => stripVNCore(c.rawName) === val && c.phone);
     if (found) {
-      if (!document.getElementById("dfUnit").value.trim()) document.getElementById("dfUnit").value = found.unit;
+      if (!document.getElementById("dfUnit").value.trim() && found.unit) document.getElementById("dfUnit").value = found.unit;
       if (found.phone && !document.getElementById("dfPhone").value.trim()) document.getElementById("dfPhone").value = found.phone;
     }
+    _phoneSuggestDismissed = false;
+    renderContactPhoneSuggestions();
     updateZaloPreview();
   }
 
@@ -4821,7 +5237,9 @@ window.DEFAULT_DISPATCH_DATA = {"version": "2026.2", "settings": {"regionName": 
 
   function copyCurrentZalo() {
     const txt = document.getElementById("zaloPreviewBox").textContent;
-    copyText(txt, "📋 Đã copy tin nhắn điều xe — dán trực tiếp vào Zalo!");
+    const cb = document.getElementById("dfNotifiedVT");
+    if (cb && !cb.checked) syncNotifiedVTBarUI(true, formatNowShort());
+    copyText(txt, "📋 Đã copy tin nhắn điều xe & tích sẵn 'Đã báo Vận tải'!");
   }
 
   function nextDispatchId(dateHint) {
@@ -4848,6 +5266,21 @@ window.DEFAULT_DISPATCH_DATA = {"version": "2026.2", "settings": {"regionName": 
 
     // Ensure unit is added to catalog
     if (unit && !state.units.includes(unit)) state.units.push(unit);
+    // Auto-save/enrich contact directory when phone is entered
+    if (contact && phone) {
+      const cKey = stripVNCore(contact);
+      const exC = (state.contacts || []).find(c => stripVNCore(c.name) === cKey);
+      if (!exC) {
+        state.contacts.push({ id: "CT-" + Date.now(), name: contact, unit: unit || "", phone, note: "Tự lưu từ lịch điều xe" });
+      } else if (!exC.phone) {
+        exC.phone = phone;
+        if (!exC.unit && unit) exC.unit = unit;
+      }
+    }
+
+    const cbNotified = !!document.getElementById("dfNotifiedVT")?.checked;
+    const formNotifiedVT = !!(andCopyZalo || cbNotified);
+    const formNotifiedAt = formNotifiedVT ? (document.getElementById("dfNotifiedVTTime")?.dataset.ts || formatNowShort()) : "";
 
     if (ui.dispatchMode === "batch") {
       if (!ui.batchRows.length) { showToast("⚠️ Chưa có đợt ngày nào!"); return; }
@@ -4875,11 +5308,13 @@ window.DEFAULT_DISPATCH_DATA = {"version": "2026.2", "settings": {"regionName": 
           contact,
           phone,
           time: "",
-          note
+          note,
+          notifiedVT: formNotifiedVT,
+          notifiedVTAt: formNotifiedAt
         });
       });
       saveState();
-      if (andCopyZalo) copyText(zaloTxt, `✅ Đã xếp ${ui.batchRows.length} đợt điều xe & Copy tin Zalo!`);
+      if (andCopyZalo) copyText(zaloTxt, `✅ Đã xếp ${ui.batchRows.length} đợt, Copy tin Zalo & đánh dấu Đã báo VT!`);
       else showToast(`✅ Đã lưu thành công ${ui.batchRows.length} đợt điều xe!`);
       resetDispatchForm(false);
       switchTab("list");
@@ -4924,7 +5359,9 @@ window.DEFAULT_DISPATCH_DATA = {"version": "2026.2", "settings": {"regionName": 
       contact,
       phone,
       time,
-      note
+      note,
+      notifiedVT: formNotifiedVT,
+      notifiedVTAt: formNotifiedAt
     };
 
     if (editId) {
@@ -4938,7 +5375,7 @@ window.DEFAULT_DISPATCH_DATA = {"version": "2026.2", "settings": {"regionName": 
 
     saveState();
     const zaloTxt = buildZaloMessage(record);
-    if (andCopyZalo) copyText(zaloTxt, editId ? "✅ Đã cập nhật & Copy tin Zalo!" : "✅ Đã xếp lịch & Copy tin Zalo!");
+    if (andCopyZalo) copyText(zaloTxt, editId ? "✅ Đã cập nhật, Copy Zalo & đánh dấu Đã báo VT!" : "✅ Đã xếp lịch, Copy Zalo & đánh dấu Đã báo VT!");
     else showToast(editId ? `✅ Đã cập nhật chuyến ${record.id}!` : `✅ Đã tiếp nhận & xếp lịch chuyến ${record.id}!`);
 
     resetDispatchForm(false);
@@ -4952,7 +5389,7 @@ window.DEFAULT_DISPATCH_DATA = {"version": "2026.2", "settings": {"regionName": 
     getState: () => state,
     setState: (s) => { state = s; },
     ui, saveState, deepClone,
-    pad2, getTodayISO, parseISO, toISO, addDaysISO, diffDaysISO, enumerateDates,
+    pad2, getTodayISO, formatNowShort, stripVNCore, normalizePhoneDigits, renderNotifiedVTPill, parseISO, toISO, addDaysISO, diffDaysISO, enumerateDates,
     isoToVi, isoToShort, getDow, getDowVi, isWeekend, esc, formatDateRange,
     showToast, copyText, formatPhoneLink, isMobileViewport, migrateStateLabels, getAvailableYears, ensureYearExists, emptyVehReq, parseVehicleText, formatVehicleReqText,
     getEffectiveVehReq, getInternalVehReq, isReinforcedDispatch, totalVehiclesCount, getPrimaryGroup,
@@ -4983,6 +5420,12 @@ window.DEFAULT_DISPATCH_DATA = {"version": "2026.2", "settings": {"regionName": 
   window.removeBatchRow = removeBatchRow;
   window.updateBatchRow = updateBatchRow;
   window.onContactSelected = onContactSelected;
+  window.onContactInput = onContactInput;
+  window.onPhoneInput = onPhoneInput;
+  window.renderContactPhoneSuggestions = renderContactPhoneSuggestions;
+  window.pickContactPhoneSuggestion = pickContactPhoneSuggestion;
+  window.dismissPhoneSuggestions = dismissPhoneSuggestions;
+  window.onNotifiedVTCheckboxChange = onNotifiedVTCheckboxChange;
   window.onDocTypeChange = onDocTypeChange;
   window.adjustVehCounter = adjustVehCounter;
   window.toggleExcludedDate = toggleExcludedDate;
@@ -5011,7 +5454,7 @@ window.DEFAULT_DISPATCH_DATA = {"version": "2026.2", "settings": {"regionName": 
     DEFAULT_VEH_GROUPS, getVehGroups, findVehGroup, addCustomVehicleGroup, getGroupUnitWord, renderGroupBadge,
     STATUS_META, DOC_META, MAINT_TYPES,
     ui, saveState, deepClone,
-    pad2, getTodayISO, parseISO, toISO, addDaysISO, diffDaysISO, enumerateDates,
+    pad2, getTodayISO, formatNowShort, stripVNCore, normalizePhoneDigits, renderNotifiedVTPill, parseISO, toISO, addDaysISO, diffDaysISO, enumerateDates,
     isoToVi, isoToShort, getDow, getDowVi, isWeekend, esc, formatDateRange,
     showToast, copyText, formatPhoneLink, isMobileViewport, migrateStateLabels, getAvailableYears, ensureYearExists, emptyVehReq, parseVehicleText, formatVehicleReqText,
     getEffectiveVehReq, getInternalVehReq, isReinforcedDispatch, totalVehiclesCount, getPrimaryGroup,
@@ -5473,16 +5916,24 @@ window.DEFAULT_DISPATCH_DATA = {"version": "2026.2", "settings": {"regionName": 
         return `<span class="cal-dot" style="background:${col}"></span>`;
       }).join("")}</div>`;
 
+      const activePendingTrips = trips.filter(t => t.status !== "xong");
+      const allNotifiedVT = trips.length > 0 && trips.every(t => t.notifiedVT);
+      const hasUnnotifiedVT = activePendingTrips.some(t => !t.notifiedVT);
+      const vtDayIco = allNotifiedVT
+        ? `<span title="Đã báo lịch ngày này cho Trung đội Vận tải" style="font-size:11px">📣</span>`
+        : (hasUnnotifiedVT ? `<span title="Còn chuyến ngày này chưa báo Trung đội Vận tải" style="font-size:10.5px">🔔</span>` : "");
+
       html += `<div class="${clsList.join(" ")}" onclick="selectCalendarDay('${dt}')">
         <div class="cal-day-top">
           <span class="cal-day-num">${Number(dt.slice(8, 10))}</span>
           <div style="display:flex;gap:3px;align-items:center">
+            ${vtDayIco}
             ${sn.maintenances.length ? `<span title="Xe đang sửa chữa/kiểm định" style="font-size:11px">🔧</span>` : ""}
             ${loadTxt ? `<span class="cal-load-pill ${loadCls}">${loadTxt}</span>` : ""}
           </div>
         </div>
         ${dotsHtml}
-        ${trips.slice(0, 3).map(t => `<div class="cal-event grp-${getPrimaryGroup(t)}" onclick="event.stopPropagation();openDispatchDetail('${t.id}')" title="${esc(t.mission)} (${esc(t.vehicleText)})">${esc(t.unit)}: ${esc(t.mission)}</div>`).join("")}
+        ${trips.slice(0, 3).map(t => `<div class="cal-event grp-${getPrimaryGroup(t)}" onclick="event.stopPropagation();openDispatchDetail('${t.id}')" title="${esc(t.mission)} (${esc(t.vehicleText)})${t.notifiedVT ? " • Đã báo VT" : ""}">${t.notifiedVT ? "📣 " : ""}${esc(t.unit)}: ${esc(t.mission)}</div>`).join("")}
         ${trips.length > 3 ? `<div class="desktop-only" style="font-size:10.5px;color:var(--primary);font-weight:700">+ ${trips.length - 3} chuyến nữa...</div>` : ""}
       </div>`;
     });
@@ -5510,11 +5961,21 @@ window.DEFAULT_DISPATCH_DATA = {"version": "2026.2", "settings": {"regionName": 
       return renderGroupBadge(g.key, `${g.short}: ${gd.bookedCount}/${gd.usableTotal} (trống ${Math.max(0, gd.freeCount)})`);
     }).join(" ");
 
+    const notifiedCount = sn.activeTrips.filter(d => d.notifiedVT).length;
+    const unnotifiedActive = sn.activeTrips.filter(d => !d.notifiedVT && d.status !== "xong");
+    const dayVtBadge = sn.activeTrips.length
+      ? (unnotifiedActive.length === 0 && notifiedCount > 0
+        ? `<span class="vt-pill vt-pill-done" style="cursor:default">📣 Đã báo VT đủ lịch ngày này (${notifiedCount}/${sn.activeTrips.length})</span>`
+        : (unnotifiedActive.length > 0
+          ? `<button type="button" class="vt-pill vt-pill-todo" onclick="markDayNotifiedVT('${dateIso}')">🔔 Chưa báo VT (${unnotifiedActive.length} chuyến) — Bấm đánh dấu đã báo cả ngày</button>`
+          : ""))
+      : "";
+
     wrap.innerHTML = `<div class="card" style="margin-bottom:0;border-left:4px solid var(--primary)">
       <div class="card-header">
         <div>
           <h3 class="card-title">📅 Chi tiết điều xe ngày ${isoToVi(dateIso)} (${getDowVi(dateIso)})</h3>
-          <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">${caps}</div>
+          <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap;align-items:center">${caps} ${dayVtBadge}</div>
         </div>
         <button class="btn btn-primary btn-sm" onclick="openNewDispatchForm({startDate:'${dateIso}',endDate:'${dateIso}'})">＋ Xếp xe ngày ${isoToShort(dateIso)}</button>
       </div>
@@ -5522,7 +5983,7 @@ window.DEFAULT_DISPATCH_DATA = {"version": "2026.2", "settings": {"regionName": 
         <b>🔧 Xe đang hư sửa / kiểm định trong ngày:</b> ${sn.maintenances.map(m => `${esc(m.plate)} (${esc(m.desc)})`).join(" • ")}
       </div>` : ""}
       ${sn.activeTrips.length ? `<div class="table-wrap desktop-only"><table class="data-table">
-        <thead><tr><th>Thời gian</th><th>Đơn vị &amp; Nhiệm vụ</th><th>Phương tiện</th><th>Lái xe</th><th>Liên hệ</th><th class="center">Thao tác</th></tr></thead>
+        <thead><tr><th>Thời gian</th><th>Đơn vị &amp; Nhiệm vụ</th><th>Phương tiện</th><th>Lái xe</th><th>Liên hệ</th><th class="center">Báo VT &amp; Thao tác</th></tr></thead>
         <tbody>
           ${sn.activeTrips.map(d => `<tr>
             <td style="white-space:nowrap">${formatDateRange(d.startDate, d.endDate)}</td>
@@ -5531,6 +5992,7 @@ window.DEFAULT_DISPATCH_DATA = {"version": "2026.2", "settings": {"regionName": 
             <td>${esc((d.drivers || []).join(", ") || "—")}</td>
             <td>${esc(d.contact || "—")}</td>
             <td class="center" style="white-space:nowrap">
+              ${renderNotifiedVTPill(d, { compact: true, forceShow: true })}
               <button class="btn btn-xs" onclick="openDispatchDetail('${d.id}')">Chi tiết</button>
               <button class="btn btn-xs" onclick="editDispatch('${d.id}')">✏️</button>
             </td>
@@ -5541,7 +6003,7 @@ window.DEFAULT_DISPATCH_DATA = {"version": "2026.2", "settings": {"regionName": 
         return `<div class="m-card" onclick="openDispatchDetail('${d.id}')">
           <div class="m-card-top"><span class="m-card-date">${formatDateRange(d.startDate, d.endDate)}</span>${renderGroupBadge(getPrimaryGroup(d), d.vehicleText)}</div>
           <div class="m-card-title">${esc(d.mission)}</div>
-          <div class="m-card-meta"><span>🏛️ <b>${esc(d.unit)}</b></span>${isReinforcedDispatch(d) ? `<span class="badge bg-reinforce">🤝 ${esc(d.reinforce.unit || "Tăng cường")}</span>` : ""}${d.drivers?.length ? `<span>👨‍✈️ <b>${esc(d.drivers.join(", "))}</b></span>` : ""}<span>👤 ${esc(d.contact || "—")}</span>${d.phone ? formatPhoneLink(d.phone) : ""}</div>
+          <div class="m-card-meta"><span>🏛️ <b>${esc(d.unit)}</b></span>${renderNotifiedVTPill(d, { forceShow: true })}${isReinforcedDispatch(d) ? `<span class="badge bg-reinforce">🤝 ${esc(d.reinforce.unit || "Tăng cường")}</span>` : ""}${d.drivers?.length ? `<span>👨‍✈️ <b>${esc(d.drivers.join(", "))}</b></span>` : ""}<span>👤 ${esc(d.contact || "—")}</span>${d.phone ? formatPhoneLink(d.phone) : ""}</div>
         </div>`;
       }).join("")}</div>` : `<div style="color:var(--muted);font-size:12.5px">Chưa có chuyến điều xe nào trong ngày ${isoToVi(dateIso)}.</div>`}
     </div>`;
@@ -5556,10 +6018,11 @@ window.DEFAULT_DISPATCH_DATA = {"version": "2026.2", "settings": {"regionName": 
     const zalo = buildZaloMessage(d);
     const body = `
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px">
-        <div>
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
           <span class="badge ${st.cls}" style="font-size:12px;padding:4px 10px">${st.label}</span>
           <span class="badge ${dm.cls}" style="font-size:12px;padding:4px 10px">${dm.label}</span>
-          <span style="font-size:12px;color:var(--muted);margin-left:6px">Mã: <b>${esc(d.id)}</b></span>
+          ${renderNotifiedVTPill(d, { forceShow: true })}
+          <span style="font-size:12px;color:var(--muted);margin-left:4px">Mã: <b>${esc(d.id)}</b></span>
         </div>
         <div style="display:flex;gap:6px;flex-wrap:wrap">
           ${(!d.assignedPlates?.length || !d.drivers?.length) && isStatusOccupying(d.status) ? `<button class="btn btn-xs btn-gold" onclick="quickAutoAssignInModal('${d.id}')">⚡ Tự gán Xe &amp; Lái xe</button>` : ""}
@@ -5623,10 +6086,53 @@ window.DEFAULT_DISPATCH_DATA = {"version": "2026.2", "settings": {"regionName": 
     renderActiveTab();
   }
 
+  function toggleNotifiedVT(id) {
+    const d = state().dispatches.find(x => x.id === id);
+    if (!d) return;
+    d.notifiedVT = !d.notifiedVT;
+    d.notifiedVTAt = d.notifiedVT ? formatNowShort() : "";
+    saveState();
+    showToast(d.notifiedVT
+      ? `📣 Đã đánh dấu báo Trung đội Vận tải (${d.notifiedVTAt})!`
+      : `🔔 Đã bỏ đánh dấu báo Vận tải cho chuyến ${d.id}`);
+    renderActiveTab();
+    if (document.getElementById("modalOverlay")?.classList.contains("open") &&
+        (document.getElementById("modalTitle")?.textContent || "").includes(d.id)) {
+      openDispatchDetail(d.id);
+    }
+  }
+
+  function markDayNotifiedVT(dateIso) {
+    const sn = getDaySnapshot(dateIso);
+    let cnt = 0;
+    const nowStr = formatNowShort();
+    sn.activeTrips.forEach(d => {
+      if (!d.notifiedVT && d.status !== "xong") {
+        d.notifiedVT = true;
+        d.notifiedVTAt = nowStr;
+        cnt++;
+      }
+    });
+    if (!cnt) { showToast("📣 Tất cả các chuyến trong ngày này đã được đánh dấu báo Vận tải rồi!"); return; }
+    saveState();
+    showToast(`📣 Đã đánh dấu báo Trung đội Vận tải cho ${cnt} chuyến ngày ${isoToVi(dateIso)}!`);
+    renderActiveTab();
+  }
+
   function copyDispatchZalo(id) {
     const d = state().dispatches.find(x => x.id === id);
     if (!d) return;
-    copyText(buildZaloMessage(d), "📋 Đã copy tin nhắn điều xe gửi Zalo!");
+    if (!d.notifiedVT) {
+      d.notifiedVT = true;
+      d.notifiedVTAt = formatNowShort();
+      saveState();
+      renderActiveTab();
+      if (document.getElementById("modalOverlay")?.classList.contains("open") &&
+          (document.getElementById("modalTitle")?.textContent || "").includes(d.id)) {
+        openDispatchDetail(d.id);
+      }
+    }
+    copyText(buildZaloMessage(d), "📋 Đã copy tin Zalo & đánh dấu 'Đã báo Vận tải'!");
   }
 
   // ==================== TAB 4: LEDGER LIST + SMART SEARCH SUGGESTIONS ====================
@@ -5833,6 +6339,7 @@ window.DEFAULT_DISPATCH_DATA = {"version": "2026.2", "settings": {"regionName": 
       if (fFrom && (d.endDate || d.startDate) < fFrom) return false;
       if (fTo && d.startDate > fTo) return false;
       if (ui.listQuickFilter === "pending" && !["da_xep_lich", "dang_di", "cho_duyet"].includes(d.status)) return false;
+      if (ui.listQuickFilter === "unnotified_vt" && (d.notifiedVT || !isStatusOccupying(d.status) || d.status === "xong")) return false;
       if (ui.listQuickFilter === "missing_doc" && (DOC_META[d.docType]?.complete || !isStatusOccupying(d.status))) return false;
       if (ui.listQuickFilter === "no_driver" && ((d.drivers && d.drivers.length > 0) || !isStatusOccupying(d.status))) return false;
       if (ui.listQuickFilter === "reinforced" && !isReinforcedDispatch(d)) return false;
@@ -5897,6 +6404,7 @@ window.DEFAULT_DISPATCH_DATA = {"version": "2026.2", "settings": {"regionName": 
     // Quick Pills (reflecting range if Từ/Đến is active)
     const rangeScoped = scoped.filter(d => (!fFrom || (d.endDate || d.startDate) >= fFrom) && (!fTo || d.startDate <= fTo));
     const cPending = rangeScoped.filter(d => ["da_xep_lich", "dang_di", "cho_duyet"].includes(d.status)).length;
+    const cUnnotified = rangeScoped.filter(d => !d.notifiedVT && isStatusOccupying(d.status) && d.status !== "xong").length;
     const cMissDoc = rangeScoped.filter(d => !DOC_META[d.docType]?.complete && isStatusOccupying(d.status)).length;
     const cNoDrv = rangeScoped.filter(d => !(d.drivers && d.drivers.length) && isStatusOccupying(d.status)).length;
     const cReinforce = rangeScoped.filter(d => isReinforcedDispatch(d)).length;
@@ -5905,6 +6413,7 @@ window.DEFAULT_DISPATCH_DATA = {"version": "2026.2", "settings": {"regionName": 
     const pills = [
       { k: "all", lbl: `Tất cả (${rangeScoped.length})` },
       { k: "pending", lbl: `📅 Sắp tới / Chưa xong (${cPending})` },
+      { k: "unnotified_vt", lbl: `🔔 Chưa báo VT (${cUnnotified})` },
       { k: "missing_doc", lbl: `📝 Thiếu / Đang làm VB (${cMissDoc})` },
       { k: "no_driver", lbl: `👨‍✈️ Chưa phân lái xe (${cNoDrv})` },
       { k: "reinforced", lbl: `🤝 Xe tăng cường (${cReinforce})` },
@@ -5958,6 +6467,7 @@ window.DEFAULT_DISPATCH_DATA = {"version": "2026.2", "settings": {"regionName": 
         <td>${d.drivers?.length ? `<b>${esc(d.drivers.join(", "))}</b>` : `<span style="color:#94a3b8;font-size:11.5px">—</span>`}</td>
         <td class="center">
           <button class="badge ${st.cls}" style="cursor:pointer" title="Bấm để chuyển nhanh Xong / Đã xếp lịch" onclick="quickMarkDone('${d.id}')">${st.label}</button>
+          ${renderNotifiedVTPill(d, { compact: true }) ? `<div style="margin-top:4px">${renderNotifiedVTPill(d, { compact: true })}</div>` : ""}
         </td>
         <td>
           <div>${esc(d.contact || "—")}</div>
@@ -5988,6 +6498,7 @@ window.DEFAULT_DISPATCH_DATA = {"version": "2026.2", "settings": {"regionName": 
           <div class="m-card-meta">
             <span>🏛️ <b>${esc(d.unit || "—")}</b></span>
             ${renderGroupBadge(getPrimaryGroup(d), d.vehicleText || formatVehicleReqText(getEffectiveVehReq(d)))}
+            ${renderNotifiedVTPill(d)}
             ${isReinforcedDispatch(d) ? `<span class="badge bg-reinforce">🤝 Tăng cường: ${esc(d.reinforce.unit || "ĐV bạn")}</span>` : ""}
             <span class="badge ${dm.cls}">${dm.label}</span>
             ${d.assignedPlates?.length ? `<span>🔢 <b>${esc(d.assignedPlates.join(", "))}</b></span>` : ""}
@@ -7360,6 +7871,8 @@ window.DEFAULT_DISPATCH_DATA = {"version": "2026.2", "settings": {"regionName": 
   window.openDispatchDetail = openDispatchDetail;
   window.quickAutoAssignInModal = quickAutoAssignInModal;
   window.quickMarkDone = quickMarkDone;
+  window.toggleNotifiedVT = toggleNotifiedVT;
+  window.markDayNotifiedVT = markDayNotifiedVT;
   window.deleteDispatch = deleteDispatch;
   window.copyDispatchZalo = copyDispatchZalo;
   window.setListQuickFilter = setListQuickFilter;
