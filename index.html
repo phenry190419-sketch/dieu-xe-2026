@@ -6096,7 +6096,7 @@ window.DEFAULT_DISPATCH_DATA = {"version": "2026.2", "settings": {"regionName": 
       ? `📣 Đã đánh dấu báo Trung đội Vận tải (${d.notifiedVTAt})!`
       : `🔔 Đã bỏ đánh dấu báo Vận tải cho chuyến ${d.id}`);
     renderActiveTab();
-    if (document.getElementById("modalOverlay")?.classList.contains("open") &&
+    if (document.getElementById("appModal")?.classList.contains("open") &&
         (document.getElementById("modalTitle")?.textContent || "").includes(d.id)) {
       openDispatchDetail(d.id);
     }
@@ -6127,7 +6127,7 @@ window.DEFAULT_DISPATCH_DATA = {"version": "2026.2", "settings": {"regionName": 
       d.notifiedVTAt = formatNowShort();
       saveState();
       renderActiveTab();
-      if (document.getElementById("modalOverlay")?.classList.contains("open") &&
+      if (document.getElementById("appModal")?.classList.contains("open") &&
           (document.getElementById("modalTitle")?.textContent || "").includes(d.id)) {
         openDispatchDetail(d.id);
       }
