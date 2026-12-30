@@ -3062,7 +3062,7 @@ window.DEFAULT_DISPATCH_DATA = {"version": "2026.2", "settings": {"regionName": 
     }
   }
 
-  function scheduleCloudPush() {
+  function scheduleCloudPush(immediate = false) {
     const cfg = loadCloudConfig();
     if (!cfg.token || !cfg.autoSync) return;
     cfg.pendingPush = true;
@@ -3071,9 +3071,9 @@ window.DEFAULT_DISPATCH_DATA = {"version": "2026.2", "settings": {"regionName": 
       updateCloudUiIndicator("pending", "Đang tắt mạng — dữ liệu đã lưu trên máy, sẽ tự đồng bộ khi có mạng trở lại.");
       return;
     }
-    updateCloudUiIndicator("pending", "Đang chờ đẩy thay đổi mới lên GitHub...");
+    updateCloudUiIndicator("pending", "Đang đồng bộ thay đổi mới lên GitHub...");
     clearTimeout(cloudSyncTimer);
-    cloudSyncTimer = setTimeout(() => { cloudSyncNow("push", false); }, 1800);
+    cloudSyncTimer = setTimeout(() => { cloudSyncNow("push", false); }, immediate ? 50 : 350);
   }
 
   async function githubFetchJson(url, token, options = {}) {
@@ -3208,6 +3208,26 @@ window.DEFAULT_DISPATCH_DATA = {"version": "2026.2", "settings": {"regionName": 
         updateCloudUiIndicator("ok", `Đã khởi tạo & đẩy ${state.dispatches.length} chuyến lên GitHub Private!`);
         if (manual) showToast("☁️ Đã tạo tệp đồng bộ trên GitHub thành công!");
       } else if (remoteTs > localTs) {
+        if (cfg.pendingPush) {
+          const keepLocal = confirm(
+            `⚠️ Phát hiện xung đột đồng bộ!\n\n` +
+            `• Trên máy này có thay đổi CHƯA đẩy lên Cloud (VD: vừa xóa/sửa phương tiện hoặc lịch xe — ${state.vehicles.length} phương tiện, ${state.dispatches.length} chuyến).\n` +
+            `• Trên Cloud có bản lưu lúc khác (${remote.data.vehicles.length} phương tiện, ${remote.data.dispatches.length} chuyến).\n\n` +
+            `Bấm OK để GIỮ DỮ LIỆU TRÊN MÁY NÀY (đẩy lên Cloud).\n` +
+            `Bấm Cancel để TẢI BẢN TRÊN CLOUD về máy.`
+          );
+          if (keepLocal) {
+            state.updatedAt = Date.now();
+            saveState(true, true);
+            await putRemoteCloudFile(cfg, remote.sha, state);
+            cfg.lastSyncAt = Date.now();
+            cfg.pendingPush = false;
+            saveCloudConfigObj(cfg);
+            updateCloudUiIndicator("ok", `Đã giữ & đẩy dữ liệu trên máy lên Cloud (${state.vehicles.length} PT, ${state.dispatches.length} chuyến)!`);
+            showToast("☁️ Đã giữ thay đổi trên máy và đồng bộ lên Cloud!");
+            return;
+          }
+        }
         state = remote.data;
         saveState(true, true);
         cfg.lastSyncAt = Date.now();
@@ -3249,7 +3269,7 @@ window.DEFAULT_DISPATCH_DATA = {"version": "2026.2", "settings": {"regionName": 
     cloudSyncNow("auto", true);
   }
 
-  function saveState(skipLanPush = false, skipCloudPush = false) {
+  function saveState(skipLanPush = false, skipCloudPush = false, immediateCloud = false) {
     if (!skipCloudPush) state.updatedAt = Date.now();
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
@@ -3261,7 +3281,7 @@ window.DEFAULT_DISPATCH_DATA = {"version": "2026.2", "settings": {"regionName": 
       pushStateToLan();
     }
     if (!skipCloudPush) {
-      scheduleCloudPush();
+      scheduleCloudPush(immediateCloud);
     }
   }
 
@@ -6782,7 +6802,7 @@ window.DEFAULT_DISPATCH_DATA = {"version": "2026.2", "settings": {"regionName": 
   function deleteVehicle(id) {
     if (!confirm("Xóa phương tiện này khỏi danh mục?")) return;
     state().vehicles = state().vehicles.filter(x => x.id !== id);
-    saveState(); showToast("🗑️ Đã xóa phương tiện."); renderFleetTab();
+    saveState(false, false, true); showToast("🗑️ Đã xóa phương tiện & đang đồng bộ Cloud..."); renderFleetTab();
   }
 
   // Maintenance Subtab
