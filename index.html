@@ -2093,7 +2093,8 @@ button:active, .sel-chip:active, .q-pill:active { transform: scale(0.97); }
           </select>
           <select id="fUnit" onchange="renderListTab()"></select>
           <select id="fSort" onchange="renderListTab()">
-            <option value="date_desc">Ngày mới nhất trước</option>
+            <option value="nearest" selected>Ngày gần nhất trước</option>
+            <option value="date_desc">Ngày giảm dần (xa nhất trước)</option>
             <option value="date_asc">Ngày tăng dần</option>
             <option value="excel_asc">Thứ tự gốc Excel</option>
           </select>
@@ -5809,6 +5810,8 @@ window.DEFAULT_DISPATCH_DATA = {"version": "2026.2", "settings": {"regionName": 
     document.getElementById("fStatus").value = "";
     document.getElementById("fDoc").value = "";
     document.getElementById("fUnit").value = "";
+    const sortEl = document.getElementById("fSort");
+    if (sortEl) sortEl.value = "nearest";
     renderListTab();
   }
 
@@ -5824,7 +5827,7 @@ window.DEFAULT_DISPATCH_DATA = {"version": "2026.2", "settings": {"regionName": 
     const fStatus = document.getElementById("fStatus")?.value || "";
     const fDoc = document.getElementById("fDoc")?.value || "";
     const fUnit = document.getElementById("fUnit")?.value || "";
-    const fSort = document.getElementById("fSort")?.value || "date_desc";
+    const fSort = document.getElementById("fSort")?.value || "nearest";
 
     let list = scoped.filter(d => {
       if (fFrom && (d.endDate || d.startDate) < fFrom) return false;
@@ -5850,7 +5853,28 @@ window.DEFAULT_DISPATCH_DATA = {"version": "2026.2", "settings": {"regionName": 
       return true;
     });
 
+    const today = getTodayISO();
+    const rankNearest = d => {
+      const s = d.startDate || "";
+      const e = d.endDate || s;
+      if (!s) return { grp: 2, key: "" };
+      if (e >= today) return { grp: 0, key: s <= today ? today : s };
+      return { grp: 1, key: e };
+    };
     list.sort((a, b) => {
+      if (fSort === "nearest") {
+        const ra = rankNearest(a), rb = rankNearest(b);
+        if (ra.grp !== rb.grp) return ra.grp - rb.grp;
+        if (ra.grp === 0) {
+          return ra.key.localeCompare(rb.key)
+            || (a.startDate || "").localeCompare(b.startDate || "")
+            || (a.endDate || a.startDate || "").localeCompare(b.endDate || b.startDate || "")
+            || (a.excelRow || 0) - (b.excelRow || 0);
+        }
+        return rb.key.localeCompare(ra.key)
+          || (b.startDate || "").localeCompare(a.startDate || "")
+          || (b.excelRow || 0) - (a.excelRow || 0);
+      }
       if (fSort === "date_asc") return (a.startDate || "").localeCompare(b.startDate || "") || (a.excelRow || 0) - (b.excelRow || 0);
       if (fSort === "excel_asc") return (a.excelRow || 0) - (b.excelRow || 0);
       return (b.startDate || "").localeCompare(a.startDate || "") || (b.excelRow || 0) - (a.excelRow || 0);
